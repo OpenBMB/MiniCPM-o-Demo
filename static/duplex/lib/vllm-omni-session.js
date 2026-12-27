@@ -85,14 +85,16 @@ export class VllmOmniSession extends RealtimeSession {
     }
 
     _ack(response, interrupted = false) {
+        const playedMs = Math.round(response.playedMs);
         this._send({
             type: 'playback.ack', response_id: response.id, item_id: response.audioItemId,
-            played_ms: Math.round(response.playedMs), committed_ms: Math.round(response.playedMs),
+            played_ms: playedMs, committed_ms: playedMs,
             ...(interrupted ? { truncate: true } : {}),
         });
     }
 
     _finishResponse(response) {
+        // response.done can arrive while this answer is still queued for playback.
         if (!response.done || response.pending) return;
         this.responses.delete(response.id);
         if (!this.responses.size) this.audioPlayer.endTurn();
@@ -110,11 +112,11 @@ export class VllmOmniSession extends RealtimeSession {
         const response = this.responses.get(id);
         switch (event.type) {
             case 'input_audio_buffer.speech_started':
-                // Server VAD cancels generation; discard audio already queued locally.
+                // Server VAD already cancelled generation.
                 this._interruptPlayback(false);
                 break;
             case 'response.created':
-                // Only creation opens a response. Late deltas cannot restart cancelled playback.
+                // Late deltas must never reopen a cancelled response.
                 this.responses.set(id, { id, pending: 0, playedMs: 0, done: false });
                 break;
             case 'response.output_audio.delta': {
@@ -123,8 +125,7 @@ export class VllmOmniSession extends RealtimeSession {
                 const pcm = new Int16Array(decodeBase64(event.delta).buffer);
                 const audio = Float32Array.from(pcm, value => value / 32768);
                 response.pending++;
-                if (!this.audioPlayer.turnActive) this.audioPlayer.beginTurn();
-                // Keep later responses behind audio already scheduled in the player.
+                this.audioPlayer.beginTurn();
                 this.audioPlayer.playChunk(arrayBufferToBase64(audio.buffer), performance.now(), (playedMs, interrupted) => {
                     response.pending--;
                     response.playedMs += playedMs;

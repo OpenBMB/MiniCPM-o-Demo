@@ -229,10 +229,7 @@ export class AudioPlayer {
         }
 
         const startTime = this._nextTime;
-        let reported = false;
         source.reportPlayed = (interrupted = false) => {
-            if (reported) return;
-            reported = true;
             const seconds = Math.max(0, Math.min(buffer.duration, this._ctx.currentTime - startTime));
             onPlayed?.(seconds * 1000, interrupted);
         };
@@ -242,7 +239,8 @@ export class AudioPlayer {
         this._sources.push(source);
         source.onended = () => {
             const idx = this._sources.indexOf(source);
-            if (idx >= 0) this._sources.splice(idx, 1);
+            if (idx < 0) return; // stopAll already reported the played prefix.
+            this._sources.splice(idx, 1);
             source.reportPlayed();
         };
     }
