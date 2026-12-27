@@ -1246,7 +1246,10 @@ async def get_all_apps():
 @app.put("/api/admin/apps/{app_id}")
 async def toggle_app(app_id: str, req: AppToggleRequest):
     """切换 APP 启用/禁用状态（Admin 操作，运行时生效）"""
-    result = app_registry.set_enabled(app_id, req.enabled)
+    try:
+        result = app_registry.set_enabled(app_id, req.enabled)
+    except PermissionError as exc:
+        raise HTTPException(status_code=409, detail=str(exc)) from exc
     if result is None:
         raise HTTPException(status_code=404, detail=f"Unknown app: {app_id}")
     action = "enabled" if req.enabled else "disabled"

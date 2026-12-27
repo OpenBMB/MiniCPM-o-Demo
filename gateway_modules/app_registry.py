@@ -16,6 +16,7 @@ class AppInfo(BaseModel):
     name: str = Field(description="APP 显示名称")
     route: str = Field(description="APP 页面路由，如 /turnbased")
     enabled: bool = Field(default=True, description="是否启用")
+    locked: bool = Field(default=False, description="当前后端不支持切换")
 
 
 class AppPublicInfo(BaseModel):
@@ -67,12 +68,21 @@ class AppRegistry:
             app = self._apps.get(app_id)
             return app.enabled if app else False
 
+    def lock_disabled(self, app_id: str) -> None:
+        """禁用当前后端不支持的 APP，禁止通过 Admin 重新开启。"""
+        with self._lock:
+            app = self._apps[app_id]
+            app.enabled = False
+            app.locked = True
+
     def set_enabled(self, app_id: str, enabled: bool) -> Optional[AppInfo]:
         """设置 APP 启用状态，返回更新后的 AppInfo；app_id 不存在返回 None"""
         with self._lock:
             app = self._apps.get(app_id)
             if app is None:
                 return None
+            if app.locked:
+                raise PermissionError(f"App {app_id} is unavailable with the current backend")
             app.enabled = enabled
             return app.model_copy()
 

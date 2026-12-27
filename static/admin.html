@@ -92,6 +92,7 @@
             left: 3px; bottom: 3px; background: #ccc; border-radius: 50%; transition: 0.25s;
         }
         .toggle input:checked + .slider { background: #4ecca3; }
+        .toggle input:disabled + .slider { opacity: 0.5; cursor: not-allowed; }
         .toggle input:checked + .slider::before { transform: translateX(20px); background: #fff; }
 
         .app-row {
@@ -222,10 +223,10 @@ async function loadApps() {
         container.innerHTML = data.apps.map(a => {
             const checked = a.enabled ? 'checked' : '';
             const statusCls = a.enabled ? 'on' : 'off';
-            const statusText = a.enabled ? 'Enabled' : 'Disabled';
+            const statusText = a.locked ? 'Unavailable' : (a.enabled ? 'Enabled' : 'Disabled');
             return `<div class="app-row">
                 <label class="toggle">
-                    <input type="checkbox" ${checked} onchange="toggleApp('${a.app_id}', this.checked)">
+                    <input type="checkbox" ${checked} ${a.locked ? 'disabled' : ''} onchange="toggleApp('${a.app_id}', this.checked)">
                     <span class="slider"></span>
                 </label>
                 <span class="app-name">${a.name}</span>

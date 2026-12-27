@@ -39,6 +39,6 @@ def configure(args, app, app_registry):
         return {"status": "healthy"}
 
     app.add_api_route("/api/vllm_omni/health", health)
-    app_registry.set_enabled("turnbased", False)
-    app_registry.set_enabled("half_duplex_audio", False)
+    app_registry.lock_disabled("turnbased")
+    app_registry.lock_disabled("half_duplex_audio")
     return {"url": args.vllm_omni_url}
