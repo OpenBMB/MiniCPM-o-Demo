@@ -48,9 +48,10 @@ http://127.0.0.1:8006/omni for camera and voice. The browser connects directly
 to the given WebSocket URL; use a browser-accessible `wss://` URL when serving
 the page over HTTPS.
 
-This mode supports only the two desktop full-duplex pages. Mobile links
-redirect to the home page. Turn-based Chat and Half-Duplex Audio stay disabled
-even in the admin panel. Use the provider backend for those clients.
+This mode supports only the two desktop full-duplex pages. Mobile and
+Realtime API demo links redirect to the home page. Turn-based Chat and
+Half-Duplex Audio stay disabled even in the admin panel. Use the provider
+backend for those clients.
 
 Independent TTS reference audio, HD vision and server-side save/share are
 unavailable.

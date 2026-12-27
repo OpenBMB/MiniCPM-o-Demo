@@ -7,6 +7,16 @@ import httpx
 from fastapi import HTTPException
 
 
+def requires_provider(path: str) -> bool:
+    """Include HTML served directly by the static mount, bypassing the app registry."""
+    return path.startswith(("/mobile", "/static/mobile")) or path.rstrip("/") in {
+        "/realtime",
+        "/static/realtime/realtime.html",
+        "/static/turnbased.html",
+        "/static/half-duplex/half_duplex.html",
+    }
+
+
 def _realtime_url(value):
     url = urlsplit(value)
     if url.scheme not in {"ws", "wss"} or not url.netloc or url.path != "/v1/realtime":

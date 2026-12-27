@@ -57,3 +57,11 @@ def test_provider_keeps_mobile_entry_points(client):
     assert client.get("/api/apps").json()["mobile_enabled"]
     assert client.get("/mobile").headers["location"] == "/mobile/"
     assert client.get("/mobile-omni/").status_code == 200
+
+
+def test_omni_redirects_pages_that_require_gateway_workers(omni_client):
+    for path in (
+        "/realtime", "/static/realtime/realtime.html",
+        "/static/turnbased.html", "/static/half-duplex/half_duplex.html",
+    ):
+        assert omni_client.get(path).headers["location"] == "/"

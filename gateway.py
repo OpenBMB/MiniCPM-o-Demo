@@ -229,7 +229,7 @@ _BLOCKED_ADMIN_STATIC_PATHS = {"/static/admin.html", "/static/admin.html/"}
 async def restrict_routes(request: Request, call_next):
     """Guard direct links as well as pages served by the static mount."""
     path = request.url.path
-    if GATEWAY_CONFIG.get("vllm_omni") and path.startswith(("/mobile", "/static/mobile")):
+    if GATEWAY_CONFIG.get("vllm_omni") and vllm_omni.requires_provider(path):
         return RedirectResponse(url="/", status_code=302)
     if not _PUBLIC_ADMIN_ENABLED:
         if (
