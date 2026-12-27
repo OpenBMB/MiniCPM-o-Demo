@@ -34,8 +34,12 @@ function configureControls() {
         }
     }
     const style = document.createElement('style');
-    style.textContent = '#save-share-container, #btnHD, #fsBtnHD, .lp-presets,'
-        + ' .cg-row:has(input[name$="TtsRefMode"]), a[href="/mobile"] { display: none !important; }';
+    style.textContent = `
+        #save-share-container, #btnHD, #fsBtnHD, .lp-presets, a[href="/mobile"],
+        .cg-row:has(input[name$="TtsRefMode"]),
+        .status-row:has(#kvCacheDisplay, #visionDisplay, #latencyDisplay, #driftDisplay) {
+            display: none !important;
+        }`;
     document.head.appendChild(style);
 }
 
