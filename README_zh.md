@@ -161,7 +161,7 @@ docker compose -f docker-compose.cpp.yml down  # C++ backend compose
 
 ## Apple Silicon 后端（vLLM-Metal）
 
-在 Mac 上，vLLM-Metal 通过 vLLM-Omni 运行 MiniCPM-o 4.5，语音全双工和全模态全双工模式可直接连接。配置步骤见[安装指南](docs/en/vllm-omni.md)（英文）。
+在 Mac 上[配置 vLLM-Omni](docs/en/vllm-omni.md)（英文指南），运行桌面端语音全双工和全模态全双工演示。
 
 ---
 

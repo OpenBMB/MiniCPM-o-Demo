@@ -158,7 +158,7 @@ Ready-to-use desktop installers are available for Windows and macOS. Download fr
 
 ## Apple Silicon Backend (vLLM-Metal)
 
-On a Mac, vLLM-Metal serves MiniCPM-o 4.5 through vLLM-Omni, and the Audio Full-Duplex and Omnimodal Full-Duplex modes connect to it. See the [setup guide](docs/en/vllm-omni.md).
+[Set up vLLM-Omni](docs/en/vllm-omni.md) to run the desktop Audio and Omnimodal Full-Duplex demos on a Mac.
 
 ---
 
