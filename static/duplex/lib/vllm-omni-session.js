@@ -84,13 +84,6 @@ export class VllmOmniSession extends RealtimeSession {
         this.onMetrics({ type: 'result', chunksSent: this.chunksSent });
     }
 
-    _response(id) {
-        if (!this.responses.has(id)) {
-            this.responses.set(id, { id, pending: 0, playedMs: 0, done: false, interrupted: false });
-        }
-        return this.responses.get(id);
-    }
-
     _ack(response, interrupted = false) {
         this._send({
             type: 'playback.ack', response_id: response.id, item_id: response.audioItemId,
@@ -105,20 +98,27 @@ export class VllmOmniSession extends RealtimeSession {
         if (!this.responses.size) this.audioPlayer.endTurn();
     }
 
+    _endSpeech() {
+        if (this.currentSpeakText) this.onSpeakEnd();
+        this._speakHandle = null;
+        this.currentSpeakText = '';
+    }
+
     _handleMessage(event) {
         this._logProtoEvent('server', event.type, '', event);
         const id = event.response_id || event.response?.id;
+        const response = this.responses.get(id);
         switch (event.type) {
             case 'input_audio_buffer.speech_started':
                 // Server VAD cancels generation; discard audio already queued locally.
                 this._interruptPlayback(false);
                 break;
             case 'response.created':
-                this._response(id);
+                // Only creation opens a response. Late deltas cannot restart cancelled playback.
+                this.responses.set(id, { id, pending: 0, playedMs: 0, done: false });
                 break;
             case 'response.output_audio.delta': {
-                const response = this._response(id);
-                if (response.interrupted || !event.delta) return;
+                if (!response || response.done || !event.delta) return;
                 response.audioItemId = event.item_id || response.audioItemId || `item_${id}`;
                 const pcm = new Int16Array(decodeBase64(event.delta).buffer);
                 const audio = Float32Array.from(pcm, value => value / 32768);
@@ -134,18 +134,16 @@ export class VllmOmniSession extends RealtimeSession {
                 break;
             }
             case 'response.output_audio_transcript.delta':
-                if (!this.responses.get(id)?.interrupted) this._handleSpeak({ text: event.delta });
+                if (response && !response.done) this._handleSpeak({ text: event.delta });
                 break;
             case 'response.done': {
-                const response = this._response(id);
+                if (!response || response.done) return;
                 response.done = true;
                 if (event.response?.status === 'failed') {
                     this.onSystemLog(`Response failed: ${JSON.stringify(event.response.status_details)}`);
                 }
                 this._finishResponse(response);
-                this.onSpeakEnd();
-                this._speakHandle = null;
-                this.currentSpeakText = '';
+                this._endSpeech();
                 break;
             }
             case 'response.listen':
@@ -173,8 +171,10 @@ export class VllmOmniSession extends RealtimeSession {
 
     _interruptPlayback(cancelGeneration = true) {
         const responses = [...this.responses.values()];
-        for (const response of responses) response.interrupted = true;
         this.audioPlayer.stopAll();
+        this.audioPlayer.endTurn();
+        this._endSpeech();
+        this.responses.clear();
         for (const response of responses) {
             if (response.audioItemId) this._ack(response, true);
             if (cancelGeneration && !response.done) this._send({ type: 'response.cancel', response_id: response.id });
@@ -185,13 +185,11 @@ export class VllmOmniSession extends RealtimeSession {
         if (!this.ws && !this.running) return;
         this._openingReject?.(new Error('Session cancelled'));
         this._interruptPlayback();
-        this.responses.clear();
         super.cleanup();
     }
 
     stop() {
         this._interruptPlayback();
-        this.responses.clear();
         this._send({ type: 'session.close' });
         this.cleanup();
     }

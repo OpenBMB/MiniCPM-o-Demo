@@ -51,6 +51,7 @@ async function connect() {
     return session;
 }
 
+const created = id => ({ type: 'response.created', response: { id } });
 const audio = id => ({
     type: 'response.output_audio.delta', response_id: id, delta: base64(new Int16Array(24000).fill(1000)),
 });
@@ -107,8 +108,10 @@ describe('vLLM-Omni session', () => {
     it('acknowledges played audio and keeps consecutive responses in order', async () => {
         await connect();
         const socket = session.ws;
+        socket.receive(created('first'));
         socket.receive({ ...audio('first'), item_id: 'audio-item' });
         socket.receive(done('first'));
+        socket.receive(created('second'));
         socket.receive(audio('second'));
         socket.receive(done('second'));
         expect(acks(socket)).toEqual([]);
@@ -126,6 +129,7 @@ describe('vLLM-Omni session', () => {
     it.each(['force-listen', 'speech'])('reports only the played prefix when %s interrupts queued audio', async (trigger) => {
         await connect();
         const socket = session.ws;
+        socket.receive(created('first'));
         socket.receive({ ...audio('first'), item_id: 'audio-item' });
         socket.receive(audio('first'));
         session.audioPlayer.ctx.currentTime = 0.5;
@@ -135,6 +139,7 @@ describe('vLLM-Omni session', () => {
         expect(session.audioPlayer.ctx.sources.every(source => source.stop.mock.calls.length === 1)).toBe(true);
         expect(socket.sent.filter(event => event.type === 'response.cancel'))
             .toHaveLength(trigger === 'speech' ? 0 : 1);
+        expect(session.audioPlayer.turnActive).toBe(false);
         socket.receive(audio('first'));
         expect(session.audioPlayer.ctx.sources).toHaveLength(2);
         session.sendChunk({ audio_base64: base64(new Float32Array(16000)) });
@@ -167,6 +172,7 @@ describe('vLLM-Omni session', () => {
     it('reports interrupted playback before closing the server session', async () => {
         await connect();
         const socket = session.ws;
+        socket.receive(created('first'));
         socket.receive(audio('first'));
         session.audioPlayer.ctx.currentTime = 0.25;
         session.stop();
@@ -178,7 +184,7 @@ describe('vLLM-Omni session', () => {
     it.each(['force-listen', 'speech'])('skips truncation when %s interrupts before the first audio delta', async (trigger) => {
         await connect();
         const socket = session.ws;
-        socket.receive({ type: 'response.created', response: { id: 'first' } });
+        socket.receive(created('first'));
         if (trigger === 'speech') socket.receive({ type: 'input_audio_buffer.speech_started' });
         else session.toggleForceListen();
         expect(acks(socket)).toEqual([]);
@@ -189,16 +195,39 @@ describe('vLLM-Omni session', () => {
         expect(session.running).toBe(true);
     });
 
+    it('finishes the next turn even if the interrupted one never sends response.done', async () => {
+        await connect();
+        const socket = session.ws;
+        session.onSpeakStart = vi.fn(() => ({}));
+        socket.receive(created('first'));
+        socket.receive({ type: 'response.output_audio_transcript.delta', response_id: 'first', delta: 'Old' });
+        socket.receive(audio('first'));
+        socket.receive({ type: 'input_audio_buffer.speech_started' });
+        socket.receive(created('next'));
+        socket.receive(audio('first'));
+        socket.receive({ type: 'response.output_audio_transcript.delta', response_id: 'next', delta: 'New' });
+        socket.receive(audio('next'));
+        socket.receive(done('next'));
+        const context = session.audioPlayer.ctx;
+        context.currentTime = 1;
+        context.sources.at(-1).onended();
+        expect(session.onSpeakStart).toHaveBeenLastCalledWith('New');
+        expect(context.sources).toHaveLength(2);
+        expect(session.audioPlayer.turnActive).toBe(false);
+    });
+
     it('interrupts buffered completed output and plays the next answer', async () => {
         await connect();
         const socket = session.ws;
         session.audioPlayer._getDelayMs = () => 200;
+        socket.receive(created('first'));
         socket.receive(audio('first'));
         socket.receive(done('first'));
         socket.receive({ type: 'input_audio_buffer.speech_started' });
         expect(acks(socket)).toEqual([expect.objectContaining({ played_ms: 0, truncate: true })]);
         expect(session.audioPlayer.ctx.sources).toHaveLength(0);
         session.audioPlayer._getDelayMs = () => 0;
+        socket.receive(created('next'));
         socket.receive(audio('next'));
         expect(session.audioPlayer.ctx.sources).toHaveLength(1);
         expect(session.running).toBe(true);
@@ -208,6 +237,7 @@ describe('vLLM-Omni session', () => {
         await connect();
         session.audioPlayer._getDelayMs = () => 200;
         const socket = session.ws;
+        socket.receive(created('first'));
         socket.receive(audio('first'));
         socket.receive(done('first'));
         session.stop();
