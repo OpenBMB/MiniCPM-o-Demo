@@ -23,14 +23,18 @@ function initOmniHealthCheck(badgeId) {
 function configureControls() {
     for (const id of ['maxKvTokens', 'duplexLengthPenalty', 'omniLengthPenalty', 'ttsEnabled', 'visionHD']) {
         const input = document.getElementById(id);
-        if (input) {
-            input.disabled = true;
-            input.title = 'Controlled by the vLLM-Omni deployment';
+        if (!input) continue;
+        input.disabled = true;
+        input.title = 'Controlled by the vLLM-Omni deployment';
+        if (id === 'ttsEnabled') input.checked = true;
+        if (id === 'visionHD' && input.checked) {
+            input.checked = false;
+            // The capture path tracks HD separately from the checkbox.
+            input.dispatchEvent(new Event('change'));
         }
     }
-    document.getElementById('ttsEnabled').checked = true;
     const style = document.createElement('style');
-    style.textContent = '#save-share-container, #btnHD, #fsBtnHD,'
+    style.textContent = '#save-share-container, #btnHD, #fsBtnHD, .lp-presets,'
         + ' .cg-row:has(input[name$="TtsRefMode"]), a[href="/mobile"] { display: none !important; }';
     document.head.appendChild(style);
 }

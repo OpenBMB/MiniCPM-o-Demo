@@ -100,6 +100,22 @@ describe('duplex page startup', () => {
         expect(delay.value).toBe(350);
         expect(fetch).toHaveBeenCalledTimes(1);
     });
+
+    it('resets restored HD capture even when the page has no TTS checkbox', async () => {
+        const hd = new EventTarget();
+        hd.checked = true;
+        let captureHD = true;
+        hd.addEventListener('change', () => { captureHD = hd.checked; });
+        vi.stubGlobal('document', {
+            getElementById: id => id === 'visionHD' ? hd : null,
+            createElement: () => ({}), head: { appendChild() {} },
+        });
+        vi.stubGlobal('fetch', async () => Response.json({ vllm_omni: { url: 'ws://localhost:8097/v1/realtime' } }));
+        const { loadRealtimeBackend } = await import('../../static/duplex/ui/vllm-omni.js');
+        (await loadRealtimeBackend()).configureControls();
+        expect(hd.disabled).toBe(true);
+        expect(captureHD).toBe(false);
+    });
 });
 
 describe('vLLM-Omni session', () => {
