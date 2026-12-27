@@ -93,7 +93,7 @@ export class VllmOmniSession extends RealtimeSession {
 
     _ack(response, interrupted = false) {
         this._send({
-            type: 'playback.ack', response_id: response.id, item_id: response.itemId || `item_${response.id}`,
+            type: 'playback.ack', response_id: response.id, item_id: response.audioItemId,
             played_ms: Math.round(response.playedMs), committed_ms: Math.round(response.playedMs),
             ...(interrupted ? { truncate: true } : {}),
         });
@@ -118,8 +118,8 @@ export class VllmOmniSession extends RealtimeSession {
                 break;
             case 'response.output_audio.delta': {
                 const response = this._response(id);
-                if (response.interrupted) return;
-                if (event.item_id) response.itemId = event.item_id;
+                if (response.interrupted || !event.delta) return;
+                response.audioItemId = event.item_id || response.audioItemId || `item_${id}`;
                 const pcm = new Int16Array(decodeBase64(event.delta).buffer);
                 const audio = Float32Array.from(pcm, value => value / 32768);
                 response.pending++;
@@ -177,7 +177,7 @@ export class VllmOmniSession extends RealtimeSession {
         for (const response of responses) response.interrupted = true;
         this.audioPlayer.stopAll();
         for (const response of responses) {
-            this._ack(response, true);
+            if (response.audioItemId) this._ack(response, true);
             if (cancelGeneration && !response.done) this._send({ type: 'response.cancel', response_id: response.id });
         }
     }

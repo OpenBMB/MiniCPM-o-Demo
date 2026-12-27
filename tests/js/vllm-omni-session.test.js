@@ -162,14 +162,18 @@ describe('vLLM-Omni session', () => {
         expect(session.running).toBe(false);
     });
 
-    it.each(['force-listen', 'speech'])('discards late audio after %s interrupts generation before playback', async (trigger) => {
+    it.each(['force-listen', 'speech'])('skips truncation when %s interrupts before the first audio delta', async (trigger) => {
         await connect();
         const socket = session.ws;
         socket.receive({ type: 'response.created', response: { id: 'first' } });
         if (trigger === 'speech') socket.receive({ type: 'input_audio_buffer.speech_started' });
         else session.toggleForceListen();
+        expect(acks(socket)).toEqual([]);
+        expect(socket.sent.filter(event => event.type === 'response.cancel'))
+            .toEqual(trigger === 'speech' ? [] : [{ type: 'response.cancel', response_id: 'first' }]);
         socket.receive(audio('first'));
         expect(session.audioPlayer.ctx.sources).toHaveLength(0);
+        expect(session.running).toBe(true);
     });
 
     it('interrupts buffered completed output and plays the next answer', async () => {
