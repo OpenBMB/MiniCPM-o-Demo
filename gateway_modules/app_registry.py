@@ -34,6 +34,7 @@ class AppToggleRequest(BaseModel):
 class AppsPublicResponse(BaseModel):
     """前端 API 响应：当前启用的 APP 列表"""
     apps: List[AppPublicInfo]
+    mobile_enabled: bool = True
 
 
 class AppsAdminResponse(BaseModel):

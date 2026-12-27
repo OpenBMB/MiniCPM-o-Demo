@@ -226,10 +226,12 @@ _BLOCKED_ADMIN_STATIC_PATHS = {"/static/admin.html", "/static/admin.html/"}
 
 
 @app.middleware("http")
-async def hide_admin_routes(request: Request, call_next):
-    """Keep admin-only surfaces unavailable on public deployments by default."""
+async def restrict_routes(request: Request, call_next):
+    """Guard direct links as well as pages served by the static mount."""
+    path = request.url.path
+    if GATEWAY_CONFIG.get("vllm_omni") and path.startswith(("/mobile", "/static/mobile")):
+        return RedirectResponse(url="/", status_code=302)
     if not _PUBLIC_ADMIN_ENABLED:
-        path = request.url.path
         if (
             path in _BLOCKED_ADMIN_PATHS
             or path.startswith("/api/admin/")
@@ -1234,7 +1236,10 @@ async def session_viewer(session_id: str):
 @app.get("/api/apps", response_model=AppsPublicResponse)
 async def get_enabled_apps():
     """返回当前启用的 APP 列表（前端导航栏和主页卡片使用）"""
-    return AppsPublicResponse(apps=app_registry.get_enabled_apps())
+    return AppsPublicResponse(
+        apps=app_registry.get_enabled_apps(),
+        mobile_enabled=not GATEWAY_CONFIG.get("vllm_omni"),
+    )
 
 
 @app.get("/api/admin/apps", response_model=AppsAdminResponse)

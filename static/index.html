@@ -450,16 +450,10 @@
     const t = window.I18n?.t || {};
 
     const APP_CARD_META = {
+        mobile:    { css: 'mobile',    icon: '📱', desc: t.mobileDesc, nameKey: 'mobileName' },
         turnbased: { css: 'turnbased', icon: '💬', desc: t.turnbasedDesc, nameKey: 'turnbasedChat' },
         omni:      { css: 'omni',      icon: '🎥', desc: t.omniDesc, nameKey: 'omniFullDuplex' },
         audio_duplex: { css: 'audio', icon: '🎤', desc: t.audioDuplexDesc, nameKey: 'audioDuplexTitle' },
-    };
-    const MOBILE_PREVIEW_CARD = {
-        route: '/mobile',
-        css: 'mobile',
-        icon: '📱',
-        title: t.mobileName,
-        desc: t.mobileDesc,
     };
 
     document.getElementById('home-title').textContent = t.chooseMode;
@@ -517,7 +511,7 @@
                 });
             }) : [];
 
-        cardsEl.innerHTML = [renderCard(MOBILE_PREVIEW_CARD), ...appCards].join('');
+        cardsEl.innerHTML = appCards.join('');
     })();
 
     (function() {

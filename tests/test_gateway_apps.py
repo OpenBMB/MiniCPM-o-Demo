@@ -40,3 +40,20 @@ def test_provider_apps_can_still_be_toggled(client):
     for enabled in (False, True):
         response = client.put("/api/admin/apps/turnbased", json={"enabled": enabled})
         assert response.json()["app"]["enabled"] is enabled
+
+
+def test_omni_hides_mobile_and_redirects_direct_links(omni_client):
+    assert not omni_client.get("/api/apps").json()["mobile_enabled"]
+    for path in (
+        "/mobile", "/mobile/", "/mobile/index.html", "/mobile-omni", "/mobile-omni/",
+        "/static/mobile/index.html", "/static/mobile-omni/index.html",
+    ):
+        response = omni_client.get(path)
+        assert response.status_code == 302
+        assert response.headers["location"] == "/"
+
+
+def test_provider_keeps_mobile_entry_points(client):
+    assert client.get("/api/apps").json()["mobile_enabled"]
+    assert client.get("/mobile").headers["location"] == "/mobile/"
+    assert client.get("/mobile-omni/").status_code == 200

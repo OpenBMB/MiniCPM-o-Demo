@@ -31,6 +31,9 @@ async function _fetchApps() {
         const resp = await fetch('/api/apps');
         if (!resp.ok) return null;
         const data = await resp.json();
+        if (data.mobile_enabled !== false) {
+            data.apps.unshift({ app_id: 'mobile', name: t.mobile, route: '/mobile' });
+        }
         return data.apps;
     } catch {
         return null;
@@ -43,8 +46,6 @@ function _renderNav(apps, currentAppId) {
 
     const homeActive = !currentAppId ? ' class="active"' : '';
 
-    const extras = `<a href="/mobile">${t.mobile}</a>`;
-
     const links = apps
         .filter(a => !_NAV_HIDDEN_APP_IDS.has(a.app_id))
         .map(a => {
@@ -54,7 +55,7 @@ function _renderNav(apps, currentAppId) {
             return `<a href="${a.route}"${active}>${label}</a>`;
         });
 
-    navEl.innerHTML = `<a href="/"${homeActive}>${t.home}</a>` + extras + links.join('');
+    navEl.innerHTML = `<a href="/"${homeActive}>${t.home}</a>` + links.join('');
 
 }
 

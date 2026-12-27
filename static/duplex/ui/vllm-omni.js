@@ -35,7 +35,7 @@ function configureControls() {
     }
     const style = document.createElement('style');
     style.textContent = `
-        #save-share-container, #btnHD, #fsBtnHD, .lp-presets, a[href="/mobile"],
+        #save-share-container, #btnHD, #fsBtnHD, .lp-presets,
         .cg-row:has(input[name$="TtsRefMode"]),
         .status-row:has(#kvCacheDisplay, #visionDisplay, #latencyDisplay, #driftDisplay) {
             display: none !important;
