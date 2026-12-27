@@ -1,5 +1,5 @@
 import { RealtimeSession } from '../lib/realtime-session.js';
-import { initHealthCheck as providerHealthCheck } from './duplex-ui.js';
+import { getFrontendDefaults, initHealthCheck as providerHealthCheck } from './duplex-ui.js';
 
 function initOmniHealthCheck(badgeId) {
     const badge = document.getElementById(badgeId);
@@ -36,9 +36,7 @@ function configureControls() {
 }
 
 export async function loadRealtimeBackend() {
-    const response = await fetch('/api/frontend_defaults');
-    if (!response.ok) throw new Error('Cannot load session configuration');
-    const { vllm_omni: backend } = await response.json();
+    const { vllm_omni: backend } = await getFrontendDefaults();
     if (!backend) {
         return { Session: RealtimeSession, initHealthCheck: providerHealthCheck, configureControls() {} };
     }

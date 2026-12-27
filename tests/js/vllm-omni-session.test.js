@@ -1,8 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { RealtimeSession } from '../../static/duplex/lib/realtime-session.js';
 import { VllmOmniSession } from '../../static/duplex/lib/vllm-omni-session.js';
-import { loadRealtimeBackend } from '../../static/duplex/ui/vllm-omni.js';
-import { initHealthCheck } from '../../static/duplex/ui/duplex-ui.js';
 
 const base64 = array => Buffer.from(array.buffer).toString('base64');
 let session;
@@ -71,14 +68,41 @@ afterEach(() => {
     vi.unstubAllGlobals();
 });
 
-describe('vLLM-Omni session', () => {
-    it('keeps the provider session when Omni is not configured', async () => {
-        vi.stubGlobal('fetch', async () => ({ ok: true, json: async () => ({}) }));
+describe('duplex page startup', () => {
+    beforeEach(() => { vi.resetModules(); });
+
+    it.each([
+        ['Omni is not configured', async () => new Response('{}')],
+        ['defaults are unavailable', async () => new Response(null, { status: 503 })],
+        ['the request fails', async () => { throw new TypeError('offline'); }],
+        ['defaults are invalid', async () => new Response('invalid')],
+    ])('uses the provider when %s', async (_, fetchDefaults) => {
+        vi.stubGlobal('fetch', vi.fn(fetchDefaults));
+        const { RealtimeSession } = await import('../../static/duplex/lib/realtime-session.js');
+        const { initHealthCheck, loadFrontendDefaults } = await import('../../static/duplex/ui/duplex-ui.js');
+        const { loadRealtimeBackend } = await import('../../static/duplex/ui/vllm-omni.js');
         const backend = await loadRealtimeBackend();
+        await loadFrontendDefaults();
         expect(backend.Session).toBe(RealtimeSession);
         expect(backend.initHealthCheck).toBe(initHealthCheck);
+        expect(fetch).toHaveBeenCalledTimes(1);
     });
 
+    it('selects Omni and applies the playback delay from the same request', async () => {
+        const delay = {};
+        const omni = { url: 'ws://localhost:8097/v1/realtime' };
+        vi.stubGlobal('document', { getElementById: id => id === 'playbackDelay' ? delay : null });
+        vi.stubGlobal('fetch', vi.fn(async () => Response.json({ vllm_omni: omni, playback_delay_ms: 350 })));
+        const { loadFrontendDefaults } = await import('../../static/duplex/ui/duplex-ui.js');
+        const { loadRealtimeBackend } = await import('../../static/duplex/ui/vllm-omni.js');
+        const [backend] = await Promise.all([loadRealtimeBackend(), loadFrontendDefaults()]);
+        expect(new backend.Session('test').backend).toEqual(omni);
+        expect(delay.value).toBe(350);
+        expect(fetch).toHaveBeenCalledTimes(1);
+    });
+});
+
+describe('vLLM-Omni session', () => {
     it('sends captured float audio unchanged and preserves camera frames', async () => {
         await connect();
         const socket = session.ws;
