@@ -106,7 +106,7 @@ describe('vLLM-Omni session', () => {
     it('acknowledges played audio and keeps consecutive responses in order', async () => {
         await connect();
         const socket = session.ws;
-        socket.receive(audio('first'));
+        socket.receive({ ...audio('first'), item_id: 'audio-item' });
         socket.receive(done('first'));
         socket.receive(audio('second'));
         socket.receive(done('second'));
@@ -118,19 +118,19 @@ describe('vLLM-Omni session', () => {
         context.sources[0].onended();
         context.currentTime = 2;
         context.sources[1].onended();
-        expect(acks(socket).map(event => [event.response_id, event.played_ms]))
-            .toEqual([['first', 1000], ['second', 1000]]);
+        expect(acks(socket).map(event => [event.response_id, event.item_id, event.played_ms]))
+            .toEqual([['first', 'audio-item', 1000], ['second', 'item_second', 1000]]);
     });
 
     it.each(['force-listen', 'speech'])('reports only the played prefix when %s interrupts queued audio', async (trigger) => {
         await connect();
         const socket = session.ws;
-        socket.receive(audio('first'));
+        socket.receive({ ...audio('first'), item_id: 'audio-item' });
         socket.receive(audio('first'));
         session.audioPlayer.ctx.currentTime = 0.5;
         if (trigger === 'speech') socket.receive({ type: 'input_audio_buffer.speech_started' });
         else session.toggleForceListen();
-        expect(acks(socket)).toEqual([expect.objectContaining({ played_ms: 500, truncate: true })]);
+        expect(acks(socket)).toEqual([expect.objectContaining({ item_id: 'audio-item', played_ms: 500, truncate: true })]);
         expect(session.audioPlayer.ctx.sources.every(source => source.stop.mock.calls.length === 1)).toBe(true);
         expect(socket.sent.filter(event => event.type === 'response.cancel'))
             .toHaveLength(trigger === 'speech' ? 0 : 1);

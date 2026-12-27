@@ -93,7 +93,7 @@ export class VllmOmniSession extends RealtimeSession {
 
     _ack(response, interrupted = false) {
         this._send({
-            type: 'playback.ack', response_id: response.id, item_id: `item_${response.id}`,
+            type: 'playback.ack', response_id: response.id, item_id: response.itemId || `item_${response.id}`,
             played_ms: Math.round(response.playedMs), committed_ms: Math.round(response.playedMs),
             ...(interrupted ? { truncate: true } : {}),
         });
@@ -119,6 +119,7 @@ export class VllmOmniSession extends RealtimeSession {
             case 'response.output_audio.delta': {
                 const response = this._response(id);
                 if (response.interrupted) return;
+                if (event.item_id) response.itemId = event.item_id;
                 const pcm = new Int16Array(decodeBase64(event.delta).buffer);
                 const audio = Float32Array.from(pcm, value => value / 32768);
                 response.pending++;
