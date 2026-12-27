@@ -6,13 +6,16 @@ server and the gateway each run in their own terminal.
 
 ## Terminal 1: model server
 
-Install full Xcode and select it, as in vLLM-Metal's
-[development setup](https://github.com/vllm-project/vllm-metal/blob/v0.34.0/docs/CONTRIBUTING.md#development-setup).
-Then install vLLM-Metal v0.34.0 with vLLM-Omni and ONNX Runtime, and cache the
-Silero model that server VAD uses for voice interruption:
+Use the vLLM-Metal development tag below. Its `omni` extra installs
+vLLM-Omni 0.35.0rc1, which keeps the conversation in context when you
+interrupt a reply. If you already run the demo, update the model server too.
+
+Install and select full Xcode as described in the
+[development setup](https://github.com/vllm-project/vllm-metal/blob/v0.35.0.dev20261215002254/docs/CONTRIBUTING.md#development-setup).
+Then install the server and download the Silero voice activity detector.
 
 ```bash
-git clone --branch v0.34.0 https://github.com/vllm-project/vllm-metal.git
+git clone --branch v0.35.0.dev20261215002254 https://github.com/vllm-project/vllm-metal.git
 cd vllm-metal
 ./install.sh
 source .venv-vllm-metal/bin/activate
@@ -21,7 +24,7 @@ hf download istupakov/silero-vad-onnx silero_vad.onnx \
   --revision 8b14476858ef240c50b3884bb38cc67290c1cc70
 ```
 
-Start the server in the same directory and environment:
+Start the server in the same directory and environment.
 
 ```bash
 VLLM_METAL_BACKEND=mps PYTORCH_ENABLE_MPS_FALLBACK=0 vllm-omni serve \
@@ -35,8 +38,9 @@ later. The `trust_remote_code` errors it logs at startup are harmless.
 
 ## Terminal 2: gateway
 
-In an environment with the gateway dependencies installed (see
-[docker/Dockerfile.gateway](../../docker/Dockerfile.gateway)), run from this repository:
+Install the gateway dependencies listed in
+[docker/Dockerfile.gateway](../../docker/Dockerfile.gateway).
+Run the gateway from the demo repository.
 
 ```bash
 python gateway.py --host 127.0.0.1 --port 8006 --http \
@@ -45,7 +49,7 @@ python gateway.py --host 127.0.0.1 --port 8006 --http \
 
 Open http://127.0.0.1:8006/audio_duplex for voice or
 http://127.0.0.1:8006/omni for camera and voice. The browser connects directly
-to the given WebSocket URL; use a browser-accessible `wss://` URL when serving
+to the given WebSocket URL. Use a browser-accessible `wss://` URL when serving
 the page over HTTPS.
 
 This mode supports only the two desktop full-duplex pages. Mobile and
