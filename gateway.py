@@ -227,7 +227,7 @@ _BLOCKED_ADMIN_STATIC_PATHS = {"/static/admin.html", "/static/admin.html/"}
 
 @app.middleware("http")
 async def restrict_routes(request: Request, call_next):
-    """Guard direct links as well as pages served by the static mount."""
+    """Keep admin-only surfaces unavailable on public deployments by default."""
     path = request.url.path
     if GATEWAY_CONFIG.get("vllm_omni") and vllm_omni.requires_provider(path):
         return RedirectResponse(url="/", status_code=302)
@@ -1514,9 +1514,10 @@ def main():
     parser.add_argument("--lang", type=str, default=None, choices=["zh", "en"],
                          help="Default UI language (zh/en). Overrides config.json. "
                               "Clients can still switch; this sets the server-side default.")
-    vllm_omni.add_arguments(parser)
+    parser.add_argument("--vllm-omni-url", type=vllm_omni.realtime_url,
+                        help="Browser-accessible MiniCPM vLLM-Omni WebSocket URL")
     args = parser.parse_args()
-    GATEWAY_CONFIG["vllm_omni"] = vllm_omni.configure(args, app, app_registry)
+    GATEWAY_CONFIG["vllm_omni"] = vllm_omni.configure(args.vllm_omni_url, app, app_registry)
 
     # --http 被指定时，关闭 HTTPS
     use_https = not args.http

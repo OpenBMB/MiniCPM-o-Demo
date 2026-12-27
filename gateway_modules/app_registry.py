@@ -70,7 +70,6 @@ class AppRegistry:
             return app.enabled if app else False
 
     def lock_disabled(self, app_id: str) -> None:
-        """禁用当前后端不支持的 APP，禁止通过 Admin 重新开启。"""
         with self._lock:
             app = self._apps[app_id]
             app.enabled = False
