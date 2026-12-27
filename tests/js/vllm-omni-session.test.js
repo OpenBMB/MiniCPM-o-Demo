@@ -66,6 +66,7 @@ beforeEach(() => {
 afterEach(() => {
     session?.cleanup();
     session = null;
+    vi.restoreAllMocks();
     vi.unstubAllGlobals();
 });
 
@@ -140,13 +141,25 @@ describe('vLLM-Omni session', () => {
         expect(Boolean(socket.sent.at(-1).force_listen)).toBe(trigger === 'force-listen');
     });
 
-    it('cleans up a failed connection and allows a replacement session', async () => {
+    it('keeps streaming after a rejected command until the server closes the session', async () => {
         await connect();
         const socket = session.ws;
-        socket.receive({ type: 'error', error: { message: 'Session capacity exhausted' } });
+        session.onSystemLog = vi.fn();
+        socket.receive({ type: 'error', error: { message: 'Playback ACK too late' } });
+        expect(session.onSystemLog).toHaveBeenCalledWith('Error: Playback ACK too late');
+        session.sendChunk({ audio_base64: 'next' });
+        expect(socket.sent.at(-1)).toMatchObject({ type: 'input_audio_buffer.append', audio: 'next' });
+        socket.receive({ type: 'session.closed' });
         expect(socket.readyState).toBe(3);
         expect(session.running).toBe(false);
-        expect(session.responses.size).toBe(0);
+    });
+
+    it('rejects a failed handshake and allows a replacement session', async () => {
+        vi.spyOn(Socket.prototype, 'send').mockImplementationOnce(function () {
+            queueMicrotask(() => this.receive({ type: 'error', error: 'Session capacity exhausted' }));
+        });
+        await expect(connect()).rejects.toThrow('Session capacity exhausted');
+        expect(session.running).toBe(false);
         await session.start('Retry', {});
         expect(session.running).toBe(true);
     });

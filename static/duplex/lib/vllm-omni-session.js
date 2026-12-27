@@ -44,7 +44,7 @@ export class VllmOmniSession extends RealtimeSession {
                 this.ws.onclose = () => finish(new Error('vLLM-Omni closed before the session was ready'));
                 this.ws.onmessage = ({ data }) => {
                     const event = JSON.parse(data);
-                    if (event.type === 'error') finish(new Error(event.error?.message || event.message));
+                    if (event.type === 'error') finish(new Error(event.error?.message || event.message || event.error));
                     if (event.type === 'session.updated') {
                         this.sessionId = event.session?.id || event.session_id;
                         finish();
@@ -154,8 +154,7 @@ export class VllmOmniSession extends RealtimeSession {
                 this.onListenResult({ is_listen: true });
                 break;
             case 'error':
-                this.onSystemLog(`Error: ${event.error?.message || event.message}`);
-                this.cleanup();
+                this.onSystemLog(`Error: ${event.error?.message || event.message || event.error}`);
                 break;
             case 'session.closed':
                 this.cleanup();
