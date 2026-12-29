@@ -93,6 +93,8 @@ Visit the [ModelBest Platform](https://platform.modelbest.ai/) to get an API key
 
 In addition to API access, the full inference stack can be deployed locally on Apple Silicon Macs; see the [local deployment guide](https://github.com/tc-mb/llama.cpp-omni/blob/master/docs/SKILL.md). The bridge scripts `gateway.py` and `worker.py` are provided under `cpp/`; see [cpp/README.md](cpp/README.md).
 
+On Linux, the full local stack (engine, bridge, and web app) can also run in a single Podman or Docker container with a read-only model mount and no API key; see [container/README.md](container/README.md).
+
 ### Run the Main Application
 
 ```sh
