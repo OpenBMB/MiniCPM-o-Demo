@@ -22,6 +22,9 @@ DEFAULT_MODEL_ID = "MiniCPM-o-5.5"
 CAPABILITIES = ["chat", "streaming", "half_duplex_audio", "audio_duplex", "omni_duplex"]
 FIRST_FRAME_TIMEOUT_S = 30.0
 BACKEND_INIT_TIMEOUT_S = 30.0
+BACKEND_CLOSE_TIMEOUT_S = 35.0  # engine waits up to 25 s for the in-flight unit to unwind
+BACKEND_RELEASE_WAIT_S = 10.0
+WORKER_BUSY_WAIT_S = 35.0
 FC_UPSTREAM_TYPES = (
     "tool_result",
     "tool_result.delta",
@@ -153,8 +156,9 @@ class Bridge:
         self.session_id = session_id
         self.client_disconnected = False
         self.closing = False
+        self.close_reason: str | None = None
         self.session_closed_sent = False
-        self.backend_close_started = False
+        self._close_task: asyncio.Task[None] | None = None
 
     async def send_client(self, event: dict[str, Any]) -> bool:
         if self.client_disconnected:
@@ -166,22 +170,53 @@ class Bridge:
             self.client_disconnected = True
             return False
 
-    async def close_backend(self, reason: str) -> None:
-        if self.backend_close_started:
-            _abort_websocket(self.backend)
-            return
-        self.backend_close_started = True
-        if self.session_id:
+    async def _request_backend_close(self, reason: str) -> bool:
+        if not self.session_id:
+            return True
+        try:
+            timeout = httpx.Timeout(BACKEND_CLOSE_TIMEOUT_S, connect=5.0)
+            async with httpx.AsyncClient(timeout=timeout) as client:
+                response = await client.post(
+                    f"{self.backend_http_base}/sessions/{self.session_id}/close",
+                    json={"reason": reason},
+                )
+            if response.status_code == 404:
+                return True
+            response.raise_for_status()
+            return True
+        except Exception as exc:
+            logger.warning("backend close request failed for %s: %s", self.session_id, exc)
+            return False
+
+    async def _wait_for_backend_release(self, timeout_s: float) -> bool:
+        loop = asyncio.get_running_loop()
+        deadline = loop.time() + timeout_s
+        while loop.time() < deadline:
             try:
-                async with httpx.AsyncClient(timeout=3.0) as client:
-                    response = await client.post(
-                        f"{self.backend_http_base}/sessions/{self.session_id}/close",
-                        json={"reason": reason},
-                    )
-                    response.raise_for_status()
-            except Exception as exc:
-                logger.debug("backend close request failed: %s", exc)
+                async with httpx.AsyncClient(timeout=2.0) as client:
+                    response = await client.get(f"{self.backend_http_base}/live")
+                if response.status_code == 200 and response.json().get("sessions", 0) == 0:
+                    return True
+            except Exception:
+                pass
+            await asyncio.sleep(0.1)
+        return False
+
+    async def _close_backend_once(self, reason: str) -> None:
+        request = asyncio.create_task(self._request_backend_close(reason))
+        # Drop the backend socket immediately so the engine WS handler can leave
+        # its read loop and unwind; the HTTP close request below waits for (or
+        # forces) cleanup, so the worker does not go idle while the old session
+        # still owns the single engine slot.
         _abort_websocket(self.backend)
+        closed = await request
+        if not closed and self.session_id:
+            await self._wait_for_backend_release(BACKEND_RELEASE_WAIT_S)
+
+    async def close_backend(self, reason: str) -> None:
+        if self._close_task is None:
+            self._close_task = asyncio.create_task(self._close_backend_once(reason))
+        await asyncio.shield(self._close_task)
 
     async def pump_client(self) -> None:
         while True:
@@ -213,6 +248,7 @@ class Bridge:
             if event_type == "session.close":
                 reason = str(event.get("reason") or "client_closed")
                 self.closing = True
+                self.close_reason = reason
                 await self.close_backend(reason)
                 if not self.session_closed_sent:
                     self.session_closed_sent = True
@@ -245,7 +281,6 @@ class Bridge:
                 if event_type == "session.created" and event.get("session_id"):
                     self.session_id = str(event["session_id"])
                 if event_type == "session.closed":
-                    self.backend_close_started = True
                     self.session_closed_sent = True
                     await self.send_client(event)
                     return
@@ -280,8 +315,13 @@ class Bridge:
                 ):
                     logger.debug("bridge task finished with error: %s", exc)
         finally:
-            reason = "client_disconnected" if self.client_disconnected else "bridge_closed"
+            reason = self.close_reason or (
+                "client_disconnected" if self.client_disconnected else "bridge_closed"
+            )
             await self.close_backend(reason)
+            if not self.session_closed_sent and not self.client_disconnected:
+                self.session_closed_sent = True
+                await self.send_client(_closed_event(reason, self.session_id))
             if not self.client_disconnected:
                 with contextlib.suppress(Exception):
                     await self.client.close()
@@ -303,6 +343,7 @@ class WorkerState:
     def __init__(self, config: WorkerConfig) -> None:
         self.config = config
         self.busy = False
+        self.session_lock = asyncio.Lock()
 
 
 def _registration_payload(config: WorkerConfig) -> dict[str, Any]:
@@ -380,17 +421,18 @@ def create_app(config: WorkerConfig) -> FastAPI:
         }
 
     async def handle_realtime(websocket: WebSocket) -> None:
-        if state.busy:
-            await _accept(websocket)
-            await websocket.send_json(_error_payload("server_busy", "Worker is busy"))
-            await websocket.close(code=1013)
+        await _accept(websocket)
+        try:
+            await asyncio.wait_for(state.session_lock.acquire(), timeout=WORKER_BUSY_WAIT_S)
+        except asyncio.TimeoutError:
+            await _send_session_error(websocket, "server_busy", "Worker is busy", 1013)
             return
-
         state.busy = True
         try:
             await _handle_session(websocket, config)
         finally:
             state.busy = False
+            state.session_lock.release()
 
     @app.websocket("/v1/worker/duplex")
     async def worker_duplex(websocket: WebSocket) -> None:
@@ -432,7 +474,6 @@ async def _initialize_backend(
 async def _handle_session(websocket: WebSocket, config: WorkerConfig) -> None:
     backend = None
     try:
-        await _accept(websocket)
         try:
             first_message = await asyncio.wait_for(
                 websocket.receive(), timeout=FIRST_FRAME_TIMEOUT_S
