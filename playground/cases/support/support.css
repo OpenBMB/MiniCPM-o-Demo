@@ -1,0 +1,213 @@
+.picker:has(.card.support[aria-pressed="true"]) .action:has(.start) {
+  flex-direction: column;
+  gap: 14px;
+}
+.picker:has(.card.support[aria-pressed="true"]) .action:has(.start)::after {
+  content: "客服先出招。谈成诉求，或让对方破防三次就赢。";
+  font-size: 13px;
+  color: #666a77;
+}
+.sc-board {
+  margin: auto;
+  width: min(440px, 100%);
+  padding: 18px 22px 14px;
+  color: #292433;
+  background:
+    radial-gradient(#edd8b477 0.9px, transparent 1.2px) 0 0 / 14px 14px,
+    linear-gradient(155deg, #fff7de, #fffdf7 77%);
+  border-radius: 26px;
+  border: 1px solid #eee0be;
+  box-shadow: 0 8px 30px #a67d220e;
+}
+.sc-top,
+.sc-top span,
+.sc-hearts {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.sc-top {
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  color: #716753;
+  justify-content: space-between;
+}
+.sc-top svg {
+  width: 15px;
+  height: 15px;
+}
+.sc-top i {
+  border-radius: 50%;
+  background: #cfcabc;
+  width: 8px;
+  height: 8px;
+}
+.sc-top .sc-live {
+  background: #16ad76;
+  box-shadow: 0 0 0 3px #16ad761c;
+}
+svg.sc-operator {
+  width: auto;
+  height: clamp(102px, 19vh, 172px);
+  stroke-width: 4.5;
+  margin: 0 auto 8px;
+  display: block;
+}
+.sc-hearts {
+  justify-content: center;
+  gap: 10px;
+}
+.sc-hearts svg {
+  width: 29px;
+  height: 29px;
+  color: #fa4e61;
+}
+.sc-hearts .sc-lost {
+  color: #ccc6bf;
+  animation: sc-crack 0.55s ease-out;
+}
+.sc-board strong {
+  display: block;
+  font-size: 21px;
+  margin: 10px auto 6px;
+}
+.sc-note {
+  font-size: 14px;
+  color: #706959;
+  line-height: 1.6;
+  min-height: 3.2em;
+  overflow-wrap: anywhere;
+  animation: sc-show 0.3s ease-out;
+}
+.sc-note b {
+  margin-right: 8px;
+  color: #ce3549;
+  white-space: nowrap;
+}
+.sc-certificate {
+  width: min(390px, 90vw);
+  background: #fffaf0;
+  overflow-wrap: anywhere;
+}
+.sc-certificate article {
+  padding: 30px;
+}
+.sc-certificate h2 {
+  font-size: 24px;
+  letter-spacing: 4px;
+  margin-bottom: 10px;
+}
+.sc-certificate small {
+  color: #706959;
+}
+.sc-certificate p {
+  font-size: 13px;
+  color: #8e7756;
+  border-top: 1px dashed #ded1b7;
+  padding-top: 16px;
+  margin: 20px 0 6px;
+}
+.sc-certificate blockquote {
+  margin: 0;
+  line-height: 1.65;
+}
+.sc-certificate button {
+  margin-top: 24px;
+  width: 100%;
+}
+.sc-stamp {
+  float: right;
+  transform: rotate(12deg);
+  border: 3px double #e15a47;
+  padding: 4px 10px;
+  color: #e15a47;
+  font-weight: 700;
+  border-radius: 5px;
+}
+@media (max-width: 620px) {
+  .call .stage-host:has(.sc-board) {
+    width: 90vw;
+  }
+  .sc-board {
+    padding: 15px;
+  }
+  .sc-note {
+    font-size: 13px;
+  }
+}
+@media (max-height: 710px) {
+  .sc-board {
+    padding: 10px 15px;
+  }
+  .sc-board strong {
+    font-size: 18px;
+    margin: 5px 0;
+  }
+  svg.sc-operator {
+    height: 90px;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .sc-bob {
+    animation: sc-bob 3.2s ease-in-out infinite;
+  }
+  .sc-eyes,
+  .sc-talk {
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: sc-blink 4.1s infinite;
+  }
+  .sc-talk {
+    animation: sc-talk 0.23s infinite alternate;
+  }
+}
+@keyframes sc-blink {
+  0%,
+  43%,
+  48%,
+  100% {
+    transform: scaleY(1);
+  }
+  45% {
+    transform: scaleY(0.05);
+  }
+}
+@keyframes sc-bob {
+  50% {
+    transform: translateY(-4px);
+  }
+}
+@keyframes sc-talk {
+  to {
+    transform: scaleY(0.25);
+  }
+}
+@keyframes sc-crack {
+  0% {
+    transform: scale(1.5) rotate(-16deg);
+    color: #ff3044;
+  }
+  50% {
+    transform: rotate(20deg);
+  }
+}
+@keyframes sc-show {
+  from {
+    opacity: 0.1;
+    transform: translateY(5px);
+  }
+}
+
+.sc-disclaimer {
+  margin-top: 18px;
+  font-size: 12px;
+  color: #8e7756;
+}
+.sc-certificate[data-outcome="settled"] .sc-stamp {
+  color: #695eff;
+  border-color: currentColor;
+}
+.sc-certificate[data-outcome="settled"] h2 {
+  font-size: 20px;
+  letter-spacing: 1px;
+}

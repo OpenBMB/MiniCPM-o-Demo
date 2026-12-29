@@ -1,58 +1,12 @@
-# Python
-.venv/
-.venv
-__pycache__/
-.pytest_cache/
-.mypy_cache/
-*.pyc
-*.pyo
-*.egg-info/
-dist/
-build/
-
-# Node
 node_modules/
-static/mobile/
-docs-app/.next/
-docs-app/.source/
-docs-app/out/
-static/docs/
-
-# 本地配置与运行时（用户从 config.example.json 复制）
-config.json
-# certs/
-certs/mobile-remote-*.pem
-mobile_gateway_*.log
-
-# 运行时数据
-data/
-
-# 临时文件
-tmp/
-temp/
-
-# 测试输出（可重新生成）
-tests/results/
-
-# 模型权重与大型资源（用户自行准备）
-*.safetensors
-MiniCPMO45/assets/
-resources/
-
-# IDE（可选）
-.idea/
-.vscode/
-*.swp
-*.swo
-playbook/
-
-public/
-
-torch_compile_cache/
-AutoAWQ/
-
-dev_tools/
-.wrangler/
-
-benchmark.json
-.run-logs/
+dist/
+.vite/
+.venv*/
+__pycache__/
+*.pyc
+*.log
+.env
+.env.*
+!.env.example
+worktree-readme.md
+CLEANUP_CHECKLIST.local.md

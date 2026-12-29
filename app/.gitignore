@@ -1,0 +1,25 @@
+node_modules/
+playground/dist/
+.env.local
+.env.*.local
+*.log
+playground/.certs/
+.venv/
+configs/
+board/server/tools/display_object_on_board/live_image_downloads/
+subagent/server/workspace/
+__pycache__/
+.local-data/
+
+# Isolated diagnostics runtime (dependencies, certificates, temporary sources).
+.browser-runtime/
+
+# Local runtime credentials and TLS files.
+**/runtime-private/
+
+# An isolated worktree may reuse a project virtualenv via symlink.
+/.venv
+
+# Crash dumps (hundreds of MB).
+/core
+/core.*

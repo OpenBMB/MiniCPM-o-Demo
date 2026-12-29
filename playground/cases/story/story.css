@@ -1,0 +1,343 @@
+.call:has(.story-studio) {
+  gap: 8px;
+  padding: 0 0 12px;
+  justify-content: flex-start;
+}
+.call:has(.story-studio) > h1 {
+  display: none;
+}
+.call:has(.story-studio) .workspace {
+  width: min(94%, 1020px, max(650px, calc(160dvh - 605px)));
+}
+.call .stage-host:has(.story-studio) {
+  width: 100%;
+}
+.call:has(.story-studio) > p {
+  font-size: 12px;
+}
+.call:has(.story-studio) .caption {
+  font-size: 16px;
+  max-height: 3em;
+  overflow-y: auto;
+  text-wrap: pretty;
+}
+.story-studio {
+  color: #273456;
+  position: relative;
+  font-size: 14px;
+  --line: #e6e9ef;
+  --muted: #727889;
+  text-align: left;
+}
+.story-studio small,
+.story-studio summary {
+  font: 13px/1.5 system-ui;
+  color: var(--muted);
+}
+.story-studio button {
+  height: 36px;
+  padding: 0 13px;
+  gap: 6px;
+  font-size: 14px;
+  background: #f3f5f9;
+}
+.story-studio button:hover {
+  background: #e4eaf5;
+}
+.story-studio button.story-cta {
+  background: #28395e;
+  color: white;
+}
+.story-studio button.story-cta:hover {
+  background: #365485;
+}
+.story-top,
+.story-top strong,
+.story-strip,
+.story-nav,
+.story-kit,
+.story-swatches,
+.story-inspector summary {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.story-top {
+  margin-bottom: 12px;
+}
+.story-top strong {
+  font-size: 18px;
+  flex: 1;
+  overflow-wrap: anywhere;
+}
+.story-top strong svg {
+  color: #4a6bd4;
+  width: 21px;
+  height: 21px;
+}
+.story-top span {
+  font-size: 13px;
+  color: var(--muted);
+  margin-right: 6px;
+  white-space: nowrap;
+}
+.story-work {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  background: #f2f4f8;
+  padding: 12px;
+  border-radius: 20px;
+}
+.story-kit {
+  flex-direction: column;
+  gap: 5px;
+  padding: 0;
+  margin: 0;
+  border: none;
+  min-width: 40px;
+}
+.story-kit button {
+  width: 34px;
+  height: 32px;
+  background: transparent;
+}
+.story-kit button[aria-pressed="true"] {
+  background: white;
+  color: #315edc;
+  box-shadow: 0 2px 6px #25376414;
+}
+.story-swatches {
+  flex-direction: column;
+  gap: 3px;
+  border-block: 1px solid #dde1eb;
+  padding: 6px 0;
+}
+.story-swatches button {
+  width: 27px;
+  height: 27px;
+  border-radius: 50%;
+  padding: 3px;
+}
+.story-swatches button:after {
+  content: "";
+  border-radius: 50%;
+  width: 100%;
+  height: 100%;
+  background: currentColor;
+}
+.story-swatches button[aria-pressed="true"] {
+  outline: 1.5px solid currentColor;
+}
+.story-kit input {
+  writing-mode: vertical-lr;
+  direction: rtl;
+  height: 52px;
+  width: 22px;
+  accent-color: #526589;
+}
+.story-paper {
+  flex: 1;
+  min-width: 0;
+  position: relative;
+}
+.story-paper canvas {
+  display: block;
+  width: 100%;
+  border-radius: 12px;
+  touch-action: none;
+  cursor: crosshair;
+  box-shadow: 0 2px 12px #6355370d;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+.story-paper > span {
+  pointer-events: none;
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  font-size: 15px;
+  color: #918e84;
+}
+.story-strip {
+  min-height: 58px;
+  overflow: auto;
+  padding: 7px 0;
+  white-space: nowrap;
+}
+.story-strip button {
+  position: relative;
+  padding: 0;
+  height: 42px;
+}
+.story-strip img {
+  height: 42px;
+  border-radius: 6px;
+  border: 1px solid var(--line);
+}
+.story-strip button span {
+  position: absolute;
+  bottom: 1px;
+  left: 1px;
+  border-radius: 4px;
+  background: #233456a3;
+  color: white;
+  padding: 0 4px;
+  font-size: 10px;
+}
+.story-preview {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  overflow-wrap: anywhere;
+}
+.story-preview img {
+  width: 25%;
+  border-radius: 8px;
+  border: 1px solid var(--line);
+}
+.story-inspector {
+  border-top: 1px solid var(--line);
+  padding-top: 6px;
+  overflow-wrap: anywhere;
+}
+.story-inspector summary {
+  gap: 3px;
+  cursor: pointer;
+  width: fit-content;
+}
+.story-inspector[open] summary svg {
+  transform: rotate(90deg);
+}
+.story-inspector div {
+  padding: 5px 0;
+  font-size: 13px;
+  line-height: 1.5;
+}
+.story-spread {
+  background: #faf7ef;
+  display: grid;
+  grid-template-columns: 60% 40%;
+  border-radius: 20px;
+  align-items: center;
+  padding: 24px;
+  box-shadow: 0 4px 10px #3d311206;
+  border: 1px solid #f1ece3;
+}
+.story-spread img {
+  width: 100%;
+  border-radius: 10px;
+  box-shadow: 0 3px 12px #46351a0b;
+}
+.story-copy {
+  padding-left: 22px;
+  display: flex;
+  flex-direction: column;
+  gap: 15px;
+  align-items: center;
+  overflow-wrap: anywhere;
+  line-height: 1.8;
+  font-size: clamp(17px, 1.45vw, 22px);
+  font-family: Georgia, "Songti SC", serif;
+}
+.story-copy audio {
+  width: 100%;
+  height: 42px;
+}
+.story-nav {
+  justify-content: center;
+  margin: 14px 0;
+}
+.story-nav + small {
+  display: block;
+  text-align: center;
+  margin-bottom: 20px;
+}
+.story-spin {
+  animation: storyspin 1s linear infinite;
+}
+@keyframes storyspin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@media (max-width: 820px), (max-height: 730px) {
+  .story-work {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 8px;
+    padding: 9px;
+  }
+  .story-kit,
+  .story-swatches {
+    flex-direction: row;
+    justify-content: center;
+    gap: 5px;
+  }
+  .story-swatches {
+    padding: 0;
+    border: none;
+  }
+  .story-kit input {
+    writing-mode: horizontal-tb;
+    direction: ltr;
+    width: 68px;
+    height: 24px;
+  }
+  .call:has(.story-studio) .workspace {
+    width: min(94%, max(560px, calc(160dvh - 620px)));
+  }
+}
+@media (max-width: 620px) {
+  .story-kit {
+    display: grid;
+    grid-template-columns: auto auto minmax(46px, 1fr) auto auto;
+    justify-items: center;
+    gap: 6px 9px;
+  }
+  .story-kit input {
+    width: 90%;
+  }
+  .story-swatches {
+    grid-column: 1/-1;
+    grid-row: 2;
+    gap: 15px;
+  }
+  .story-swatches button {
+    height: 30px;
+    width: 30px;
+  }
+  .story-top {
+    gap: 5px;
+    margin-top: 12px;
+  }
+  .story-top span {
+    display: none;
+  }
+  .story-top strong {
+    font-size: 16px;
+    gap: 5px;
+  }
+  .story-top button,
+  .story-nav button {
+    font-size: 13px;
+    padding: 0 10px;
+  }
+  .story-spread {
+    display: flex;
+    flex-direction: column;
+    gap: 15px;
+    padding: 12px;
+  }
+  .story-copy {
+    padding: 0;
+    width: 100%;
+  }
+  .story-reader .story-top span {
+    display: block;
+  }
+  .story-studio small {
+    font-size: 12px;
+  }
+}

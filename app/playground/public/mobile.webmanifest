@@ -1,0 +1,9 @@
+{
+  "name": "MiniCPM-o 5.5",
+  "short_name": "MiniCPM-o 5.5",
+  "start_url": "./mobile/",
+  "scope": "./",
+  "display": "fullscreen",
+  "background_color": "#f6f8fb",
+  "theme_color": "#f6f8fb"
+}

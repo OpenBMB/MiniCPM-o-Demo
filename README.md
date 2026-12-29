@@ -1,205 +1,183 @@
-# MiniCPM-o 4.5 PyTorch Simple Demo System
+<div align="center">
 
-[中文简介](README_zh.md) | [Documentation](https://minicpmo45.modelbest.cn/docs/en/) | [Realtime API Docs](https://minicpmo45.modelbest.cn/docs/en/realtime-api/overview/)
+<a href="#overview"><img src="./docs/assets/minicpm-o-5_5_en.png" alt="MiniCPM-o 5.5 · Native full-duplex omnimodal agent model" width="100%"></a>
 
-[Ready-to-use Demo Website](https://minicpmo45.modelbest.cn/) | [Discord](https://discord.gg/UTbTeCQe) | [Feishu Group](https://applink.feishu.cn/client/chat/chatter/add_by_link?link_token=228m5ca0-dfa1-464c-9406-b8b2f86d76ea)
+**MiniCPM-o 5.5 · Listen, watch and speak while thinking and acting.**
 
-This demo system is officially provided by the `MiniCPM-o 4.5` model training team. It uses a PyTorch + CUDA inference backend, combined with a lightweight frontend-backend design, aiming to demonstrate the full audio-video omnimodal full-duplex capabilities of MiniCPM-o 4.5 in a transparent, concise, and lossless manner.
+**MiniCPM-o 5.5 Demos** — a runnable, customizable, and extensible full-duplex omni-modal agent example.
 
-## About MiniCPM-o 4.5
+[![Model](https://img.shields.io/badge/Model-MiniCPM--o%205.5-4f46e5?style=flat-square)](https://huggingface.co/openbmb/MiniCPM-o-5_5)
+[![MiniCPM-o 5.5 API](https://img.shields.io/badge/MiniCPM--o%205.5%20API-Docs-0ea5e9?style=flat-square)](https://platform.modelbest.ai/console/docs/api/o5_5)
+[![Full-duplex](https://img.shields.io/badge/Full--duplex-Omni--modal-22c55e?style=flat-square)](#core-capabilities)
 
-MiniCPM-o 4.5 is the latest and most capable model in the MiniCPM-o series. The model is built in an end-to-end fashion based on SigLip2, Whisper-medium, CosyVoice2, and Qwen3-8B with a total of 9B parameters. It exhibits a significant performance improvement, and introduces new features for full-duplex multimodal live streaming. Notable features of MiniCPM-o 4.5 include:
+<p>
+  <sub><a href="https://platform.modelbest.ai/playground/duplex">Official Platform</a> &nbsp;|&nbsp; <a href="./README_zh.md">简体中文</a> · English</sub>
+</p>
 
-- 🔥 **Leading Visual Capability.** MiniCPM-o 4.5 achieves an average score of 77.6 on OpenCompass, a comprehensive evaluation of 8 popular benchmarks. With only 9B parameters, it surpasses widely used proprietary models like GPT-4o, Gemini 2.0 Pro, and approaches Gemini 2.5 Flash for vision-language capabilities. It supports instruct and thinking modes in a single model, better covering efficiency and performance trade-offs in different user scenarios.
+</div>
 
-- 🎙 **Strong Speech Capability.** MiniCPM-o 4.5 supports bilingual real-time speech conversation with configurable voices in English and Chinese. It features more natural, expressive and stable speech conversation. The model also allows for fun features such as voice cloning and role play via a simple reference audio clip, where the cloning performance surpasses strong TTS tools such as CosyVoice2.
+[Overview](#overview) · [Core Capabilities](#core-capabilities) · [Application Contents](#application-contents) · [Quick Start](#quick-start) · [Configuration & Limitations](#configuration--limitations)
 
-- 🎬 **New Full-Duplex and Proactive Multimodal Live Streaming Capability.** As a new feature, MiniCPM-o 4.5 can process real-time, continuous video and audio input streams simultaneously while generating concurrent text and speech output streams in an end-to-end fashion, without mutual blocking. This allows MiniCPM-o 4.5 to see, listen, and speak simultaneously, creating a fluid, real-time omnimodal conversation experience. Beyond reactive responses, the model can also perform proactive interaction, such as initiating reminders or comments based on its continuous understanding of the live scene.
+## Overview
 
-- 💪 **Strong OCR Capability, Efficiency and Others.** Advancing popular visual capabilities from MiniCPM-V series, MiniCPM-o 4.5 can process high-resolution images (up to 1.8 million pixels) and high-FPS videos (up to 10fps) in any aspect ratio efficiently. It achieves state-of-the-art performance for end-to-end English document parsing on OmniDocBench, outperforming proprietary models such as Gemini-3 Flash and GPT-5, and specialized tools such as DeepSeek-OCR 2. It also features trustworthy behaviors, matching Gemini 2.5 Flash on MMHal-Bench, and supports multilingual capabilities on more than 30 languages.
+MiniCPM-o 5.5 is the world's first **native full-duplex omnimodal agent model**. It can call tools autonomously during continuous speech and video interaction, **listening, watching and speaking while thinking and acting**.
 
-- 💫 **Easy Usage.** MiniCPM-o 4.5 can be easily used in various ways: Basic usage, recommended for 100% precision: PyTorch inference with Nvidia GPU. Other end-side adaptation includes (1) llama.cpp and Ollama support for efficient CPU inference on local devices, (2) int4 and GGUF format quantized models in 16 sizes, (3) vLLM and SGLang support for high-throughput and memory-efficient inference, (4) FlagOS support for the unified multi-chip backend plugin. We also open-sourced web demos which enable the full-duplex multimodal live streaming experience on local devices such as GPUs, PCs (e.g., on a MacBook).
+Full-duplex means more than "finish speaking, then answer." In a continuous audio-visual stream, the model can listen, watch, and speak at the same time: it keeps accepting new instructions while speaking, continues the conversation while tools are running, and responds at any time to interruptions, follow-up questions, and corrections.
 
-<details>
-<summary><b>Model Architecture</b></summary>
+This repository provides runnable full-duplex omni-modal agent examples built on the MiniCPM-o 5.5 API, serving as a starting point for custom agents.
 
-- **End-to-end Omni-modal Architecture.** The modality encoders/decoders and LLM are densely connected via hidden states in an end-to-end fashion. This enables better information flow and control, and also facilitates full exploitation of rich multimodal knowledge during training.
+Try it now on the [Official Platform](https://platform.modelbest.ai/playground/duplex).
 
-- **Full-Duplex Omni-modal Live Streaming Mechanism.** (1) We turn the offline modality encoder/decoders into online and full-duplex ones for streaming inputs/outputs. The speech token decoder models text and speech tokens in an interleaved fashion to support full-duplex speech generation (i.e., sync timely with new input). This also facilitates more stable long speech generation (e.g., > 1min). (2) We sync all the input and output streams on timeline in milliseconds, which are jointly modeled by a time-division multiplexing (TDM) mechanism for omni-modality streaming processing in the LLM backbone. It divides parallel omni-modality streams into sequential info groups within small periodic time slices.
+## Core Capabilities
 
-- **Proactive Interaction Mechanism.** The LLM continuously monitors the input video and audio streams, and decides at a frequency of 1Hz to speak or not. This high decision-making frequency together with full-duplex nature are crucial to enable the proactive interaction capability.
+- **Native full-duplex tool calling.** The model can call tools autonomously during a continuous conversation without interrupting it; results can be delivered through speech, UI cards, or annotations.
+- **Continuous audio-video interaction.** Stream real-time audio together with camera or screen video, listening, watching, and speaking at the same time while supporting interruptions, follow-up questions, and corrections.
+- **Continuous visual understanding.** Understand changing scenes over time, supporting object grounding, dynamic tracking, and multi-turn visual Q&A.
 
-- **Configurable Speech Modeling Design.** We inherit the multimodal system prompt design of MiniCPM-o 2.6, which includes a traditional text system prompt, and a new audio system prompt to determine the assistant voice. This enables cloning new voices and role play in inference time for speech conversation.
+## Application Contents
 
-</details>
+<table>
+  <tr>
+    <td width="50%" valign="top"><b>Main Application</b><br/>
+      <img src="docs/assets/app-main-en.png" width="100%" alt="MiniCPM-o 5.5 main application: full-duplex conversation, visual input, and tool calling" />
+    </td>
+    <td width="50%" valign="top"><b>Playground</b><br/>
+      <img src="docs/assets/playground-en.png" width="100%" alt="MiniCPM-o 5.5 Playground: independently runnable interactive scenes" />
+    </td>
+  </tr>
+</table>
 
----
+### Main Application
 
-| Mode | Features | I/O Modalities | Paradigm
-|------|----------|------|------
-| **Turn-based Chat** | Low-latency streaming interaction; button-triggered responses; supports offline video/audio understanding and analysis; high response accuracy; strong basic capabilities | Audio + Text + Video input, Audio + Text output | Turn-based
-| **Omnimodal Full-Duplex** | Real-time omnimodal full-duplex interaction; visual and voice input with simultaneous voice output; model autonomously decides when to speak; powerful cutting-edge capabilities | Vision + Audio input, Text + Voice output | Full-duplex
-| **Audio Full-Duplex** | Real-time audio full-duplex interaction; voice input and voice output happen simultaneously; model autonomously decides when to speak; powerful cutting-edge capabilities | Audio input, Text + Voice output | Full-duplex
+The main application is a ready-to-use full-duplex session interface for experiencing the model directly or as a foundation for your own application.
 
-The 3 currently supported modes share a single model instance with millisecond-level hot-switching (< 0.1ms).
+- **Session modes**: Switch between voice full-duplex, audio-video full-duplex, and interactive-card experiences based on the tool and visual toggles.
+- **Continuous interaction**: Supports interruptions, follow-up questions, and corrections at any time, as well as muting the microphone, starting a new conversation, or ending the current session.
+- **Tools and cards**: Supports built-in and custom function tools, with results rendered as speech, UI cards, annotations, or application state.
+- **Input and language switching**: Switch between camera and screen sharing or change the interface language; changing tools, toggling video, or switching languages starts a new session.
+- **Connection settings**: Enter the API key and API address in the page, and enable or disable FC (function call) mode according to device capabilities.
 
-**Additional features:**
+### Playground
 
-- Customizable system prompts
-- Customizable reference audio
-- Simple and readable codebase for continual development
-- Serve as API backend for third-party applications
+The Playground is a set of self-contained interactive scenes and a reference for building new ones. Each scene defines its input sources, task prompt, tools, and local UI, while reusing the shared full-duplex session and protocol layers.
 
-![Demo Preview](assets/images/demo_preview.png)
+- **Independent scenes**: Each scene organizes multimodal input, voice interaction, and local state around its own task.
+- **Shared foundation**: Real-time session and protocol logic are shared, so scenes only need to focus on task behavior, input policy, and result presentation.
+- **Extensible by design**: Scenes can be enabled, disabled, or added in code, and you can use an existing scene as a template for new ones.
 
-## Architecture
+### Customization
 
-```
-Frontend (HTML/JS)
-    |  HTTPS / WSS
-Gateway (:8006, HTTPS)
-    |  HTTP / WS (internal)
-Worker Pool (:22400+)
-    +-- Worker 0 (GPU 0)
-    +-- Worker 1 (GPU 1)
-    +-- ...
-```
-
-- **Frontend** — Mode selection homepage, Turn-based Chat, Omni / Audio Duplex full-duplex interaction, Admin Dashboard
-- **Gateway** — Request routing and dispatching, WebSocket proxy, request queuing and session affinity
-- **Worker** — Each Worker occupies one GPU exclusively, supports Turn-based Chat / Duplex protocols, Duplex supports pause/resume (auto-release on timeout)
-
+| Layer | What you can customize |
+| --- | --- |
+| Model access | Model service endpoint, authentication, FC toggle, and same-origin proxy; reuse the existing real-time session protocol. |
+| Input and context | Microphone, camera, screen, canvas, and local files; system prompts, context policies, and audio/video parameters. |
+| Scenes and state | Task goals, input sources, event hooks, and scene state; enable, disable, or add scenes as needed. |
+| Tools and actions | Custom function tools and executors, with results rendered as speech, annotations, cards, or application state. |
+| UI and presentation | Reuse the session controller and protocol while replacing or extending React views, cards, annotations, and result rendering. |
+| Deployment | Local/LAN startup, reverse proxy, subpath deployment, environment variables, and runtime presets. |
 
 ## Quick Start
 
-### Check System Requirements
-1. Make sure you have an NVIDIA GPU with more than 28GB of VRAM.
-2. Make sure your machine is running a Linux operating system.
+### Requirements
 
-### Deployment Steps
-The fastest deployment path is Docker Compose. For bare-metal deployment, use the Dockerfiles and entrypoints as the reference for dependencies and for the three startup stages: Gateway, Python Worker, and Backend.
+- Node.js >= 22.12
+- Python 3 and pip (scene-service dependencies are installed automatically into `app/.venv`; PyTorch is not required)
+- A modern browser with microphone and camera support
+- A valid MiniCPM-o 5.5 API key
 
-**Deployment Architecture**
+### Get an API Key
 
-The current deployment is split into three runtime roles:
+Visit the [ModelBest Platform](https://platform.modelbest.ai/) to get an API key. The default API endpoint is `https://api.modelbest.ai`, and the model is fixed to `MiniCPM-o-5.5`.
 
-```text
-Browser -> Gateway -> Python Worker -> Backend
+### Local Model Deployment
+
+In addition to API access, the full inference stack can be deployed locally on Apple Silicon Macs; see the [local deployment guide](https://github.com/tc-mb/llama.cpp-omni/blob/master/docs/SKILL.md).
+
+### Run the Main Application
+
+```sh
+cd app/playground
+npm ci
+cd ..
+./start.sh local
 ```
 
-- **Gateway** is the public HTTPS/WebSocket entrypoint. It does not load the model; it handles routing, queueing, session recording, and worker health checks.
-- **Python Worker** exposes the worker WebSocket/health API, owns worker state, and forwards runtime protocol messages to a backend server.
-- **Backend** runs the model. The backend can be the PyTorch implementation (`py_backend/server.py`) or the C++ implementation (`llama-omni-server` from `llama.cpp-omni`).
+Open <http://127.0.0.1:9529> and enter your API key in Connection Settings to start a session.
 
-**Docker Deployment (Recommended)**
+For LAN access, use `./start.sh lan`. The service automatically enables HTTPS so browsers can grant microphone and camera permissions.
 
-Docker Compose is the maintained quick-start deployment path. Use the Compose files for deployment, and refer to `docker-compose*.yml`, `docker/Dockerfile.*`, and `docker/entrypoint-*.sh` for the exact startup flow, ports, mounts, health checks, and backend arguments.
+### Run the Playground
 
-**Prerequisites:**
-- Docker with the Compose v2 plugin
-- [NVIDIA Container Toolkit](https://docs.nvidia.com/datacenter/cloud-native/container-toolkit/install-guide.html)
-- One NVIDIA GPU per worker-backend instance
-- Model weights mounted from the host; weights are not baked into images
-
-**PyTorch backend via Compose:**
-
-```bash
-mkdir -p certs data
-openssl req -x509 -newkey rsa:2048 -nodes -days 365 \
-  -keyout certs/key.pem -out certs/cert.pem -subj "/CN=minicpm-o"
-
-MODEL_HOST_PATH=/path/to/MiniCPM-o-4_5 docker compose up -d --build
-docker compose logs -f gateway
-docker compose logs -f worker-backend-0
+```sh
+cd playground
+npm ci
+VITE_PLAYGROUND_DEFAULT_API="https://api.modelbest.ai" npm run dev
 ```
 
-Edit `docker-compose.yml` to match your GPU count. Use `docker-compose.multi.yml` only if you intentionally want multiple worker instances per GPU.
+Open <http://127.0.0.1:18805>, click API Key in the top-right corner, and enter your key to start.
 
-**C++ backend via Compose:**
+## Configuration & Limitations
 
-```bash
-mkdir -p certs data
-openssl req -x509 -newkey rsa:2048 -nodes -days 365 \
-  -keyout certs/key.pem -out certs/cert.pem -subj "/CN=minicpm-o"
+### Tools
 
-GGUF_MODEL_HOST_PATH=/path/to/MiniCPM-o-4_5-gguf \
-GATEWAY_HOST_PORT=8006 \
-CPP_GPU_ID=0 \
-docker compose -f docker-compose.cpp.yml up -d --build
+Some built-in tools require third-party service keys. Without these keys, the application still starts, and basic dialogue and scenes that do not depend on them work normally; tools without a configured key are not exposed to the model.
 
-docker compose -f docker-compose.cpp.yml logs -f gateway
-docker compose -f docker-compose.cpp.yml logs -f cpp-worker-backend
+Select a preferred search provider with `--search-provider`. If the preferred provider has no key, the application automatically falls back to the other configured search provider; if neither is configured, the search tool is disabled.
+
+```sh
+./start.sh local --search-provider serp
+./start.sh local --search-provider tavily
 ```
 
-For the C++ backend, `docker-compose.cpp.yml` is the intended entrypoint. It uses the C++ worker image defined by `docker/Dockerfile.cpp-worker-backend` and `docker/entrypoint-cpp-worker-backend.sh`. Read those files for the exact llama.cpp-omni ref, backend command, and default `LLAMA_SERVER_EXTRA_ARGS`.
+The corresponding search keys are `SERP_API_KEY`, `SERP_HK_API_KEY`, or `TAVILY_API_KEY`. Additional tools can be configured by pointing `AGENT_TOOLS_CONFIG` to a JSON file outside the repository; tool keys are used only on the server and are never sent to the browser.
 
-**Bare-metal deployment:**
+### Device Compatibility
 
-For bare-metal deployment, map the Docker dependencies and entrypoint commands to your host environment. Keep the same three-stage startup flow: Gateway, Python Worker, and Backend.
+On devices or deployment environments that do not support tool calling, FC mode can be disabled at startup:
 
-**Stop Docker services:**
-
-```bash
-docker compose down                      # PyTorch backend compose
-docker compose -f docker-compose.cpp.yml down  # C++ backend compose
+```sh
+./start.sh local --disable-fc
 ```
+
+The page then hides the tool toggle and tool-dependent entry points, retaining basic dialogue and features that do not require tools.
+
+### Self-hosted Model Service
+
+To use a self-hosted or privately deployed model service, change the API address in Connection Settings or specify it at startup:
+
+```sh
+./start.sh local "wss://<host>/v1/realtime"
+```
+
+## FAQ
+
+<details>
+<summary><b>Can I start the application without configuring third-party tool keys?</b></summary>
 
 <br/>
+
+Yes. The application starts normally, and basic dialogue and scenes that do not depend on third-party services are available immediately; tools without configured keys are disabled and no configuration warning is shown.
+
+</details>
+
+<details>
+<summary><b>What should I do if my device does not support FC mode?</b></summary>
+
 <br/>
 
+Start with `./start.sh local --disable-fc`. The page hides the tool toggle and tool-dependent entry points; other features are unaffected.
 
-## C++ Backend (llama.cpp)
+</details>
 
-This demo also supports a **C++ inference backend** based on llama.cpp-omni. Use the Docker deployment section above as the authoritative setup path; inspect `docker-compose.cpp.yml` and `docker/Dockerfile.cpp-worker-backend` for startup details.
+<details>
+<summary><b>How do I access the app from another device on the LAN?</b></summary>
 
-### Desktop App (Windows & macOS)
+<br/>
 
-Ready-to-use desktop installers are available for Windows and macOS. Download from [llama.cpp-omni Releases](https://github.com/tc-mb/llama.cpp-omni/releases/).
+Start with `./start.sh lan`; the service automatically enables HTTPS. Open the HTTPS address printed in the terminal from another device on the same LAN.
 
----
+</details>
 
-## Project Structure
+## More Applications
 
-**Project Code Structure**
-```
-minicpmo45_service/
-├── config.json               # Service config (copied from config.example.json, gitignored)
-├── config.example.json       # Config example (full fields + defaults)
-├── config.py                 # Config loading logic (Pydantic definition + JSON loading)
-├── requirements.txt          # Python dependencies
-├── docker-compose.yml        # Recommended PyTorch backend deployment
-├── docker-compose.cpp.yml    # Recommended C++ backend deployment
-├── docker-compose.multi.yml  # Multi-worker-per-GPU deployment variant
-├── docker/                   # Dockerfiles and container entrypoints
-│
-├── gateway.py                # Gateway (routing, queuing, WS proxy)
-├── worker.py                 # Worker (runtime protocol proxy)
-├── gateway_modules/          # Gateway business modules
-├── py_backend/               # PyTorch backend server
-├── runtime/                  # Backend protocol client/session layer
-│
-├── core/                     # Core encapsulation
-│   ├── schemas/              # Pydantic schemas (request/response)
-│   └── processors/           # Inference processors (UnifiedProcessor)
-│
-├── MiniCPMO45/               # Model core inference code
-├── static/                   # Frontend pages
-├── resources/                # Resource files (reference audio, etc.)
-└── tmp/                      # Runtime logs and PID files
-```
-
-## Configuration
-
-`config.json` provides defaults for processes started directly on the host, or for containers when a file is mounted explicitly. Docker deployment does not copy the host `config.json` into images by default; Compose files, entrypoints, environment variables, and CLI arguments define the deployment behavior.
-
-If you need bare-metal debugging, start from `config.example.json` and `config.py`. CLI arguments still take precedence over `config.json`, and missing fields fall back to Pydantic defaults.
-
-
-## Resource Consumption
-
-| Resource | Token2Wav (default) | + torch.compile |
-|----------|---------------------|-----------------|
-| VRAM (per Worker, after initialization) | ~21.5 GB | ~21.5 GB |
-| Model loading time | ~16s | ~16s + ~5 min (warm) / ~15 min (cold) |
-| Mode switching latency | < 0.1ms | < 0.1ms |
-| Omni Full-Duplex per-unit latency (A100) | ~0.9s | **~0.5s** |
+- [CPM-o Desktop](https://github.com/OpenBMB/CPM-o-Desktop): An open-source full-duplex omni-modal agent desktop application for MiniCPM-o 5.5 and other omni-modal models.
