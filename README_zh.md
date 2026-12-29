@@ -91,16 +91,7 @@ Playground 是一组相互独立的交互场景，也是新增场景的参考实
 
 ### 本地部署模型
 
-除通过 MiniCPM-o 5.5 API 接入外，也可在 Apple Silicon Mac 上本地部署完整推理链路，详见[本地部署指南](https://github.com/tc-mb/llama.cpp-omni/blob/master/docs/SKILL_cn.md)。
-
-<details>
-<summary><b>未找到 gateway.py 或 worker.py？</b></summary>
-
-<br/>
-
-如果本地部署指南中提到的 `gateway.py` 和 `worker.py` 在当前分支中不存在，可以克隆本仓库的 `o4.5` 分支获取。目前只有本地部署部分会用到该分支，其余内容不依赖 `o4.5`；后续将移除这项依赖。
-
-</details>
+除通过 MiniCPM-o 5.5 API 接入外，也可在 Apple Silicon Mac 上本地部署完整推理链路，详见[本地部署指南](https://github.com/tc-mb/llama.cpp-omni/blob/master/docs/SKILL_cn.md)。桥接脚本 `gateway.py` 和 `worker.py` 位于 `cpp/`，使用说明见 [cpp/README.md](cpp/README.md)。
 
 ### 运行主应用
 

@@ -1,6 +1,6 @@
 # Local C++ Bridge
 
-This directory provides a minimal Python bridge for running the demo against a local `llama.cpp-omni` server. The gateway selects an idle worker and forwards WebSocket frames. The worker translates the demo `session.init` and `input.append` frames into the `llama.cpp-omni` backend protocol.
+This directory provides a minimal Python bridge for running the demo against a local `llama.cpp-omni` server. The gateway selects an idle worker and forwards WebSocket frames. The worker normalizes `session.init` payloads, forwards events, and wraps FC messages for the backend.
 
 ## Start
 
@@ -26,7 +26,7 @@ cd app
 ./start.sh local 9529 ws://127.0.0.1:8066/v1/realtime --disable-fc
 ```
 
-The local C++ backend supports duplex audio/video speech. It does not provide tool-calling FC support, so `--disable-fc` is recommended.
+FC support depends on the backend and deployment. Use `--disable-fc` when FC is not available; omit it for FC-capable deployments.
 
 ## Manual worker registration
 
