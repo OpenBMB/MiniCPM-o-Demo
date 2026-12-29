@@ -91,16 +91,7 @@ Visit the [ModelBest Platform](https://platform.modelbest.ai/) to get an API key
 
 ### Local Model Deployment
 
-In addition to API access, the full inference stack can be deployed locally on Apple Silicon Macs; see the [local deployment guide](https://github.com/tc-mb/llama.cpp-omni/blob/master/docs/SKILL.md).
-
-<details>
-<summary><b>Can't find gateway.py or worker.py?</b></summary>
-
-<br/>
-
-If `gateway.py` and `worker.py` referenced by the local deployment guide are not present in this branch, clone the `o4.5` branch of this repository to obtain them. Currently, only local deployment relies on that branch; the rest of the repository does not, and this dependency will be removed later.
-
-</details>
+In addition to API access, the full inference stack can be deployed locally on Apple Silicon Macs; see the [local deployment guide](https://github.com/tc-mb/llama.cpp-omni/blob/master/docs/SKILL.md). The bridge scripts `gateway.py` and `worker.py` are provided under `cpp/`; see [cpp/README.md](cpp/README.md).
 
 ### Run the Main Application
 
