@@ -2,7 +2,7 @@
 
 <a href="#项目简介"><img src="./docs/assets/minicpm-o-5_5_zh.png" alt="MiniCPM-o 5.5 · 原生全双工全模态智能体模型" width="100%"></a>
 
-**MiniCPM-o 5.5 · 边听边看边说，边思考边行动。**
+**MiniCPM-o 5.5 · 边看边听边说，边思考边行动。**
 
 **MiniCPM-o 5.5 Demos** — 可运行、可裁剪、可扩展的全双工全模态 Agent 示例。
 
