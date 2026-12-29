@@ -62,6 +62,23 @@ MODELS_DIR=/path/to/models ./container/run.sh --detach
 podman logs -f minicpm-o-demo    # or: docker logs -f minicpm-o-demo
 ```
 
+Or with Compose (Podman or Docker):
+
+```bash
+cp .env.example .env             # then set MODELS_DIR in .env
+podman compose up -d --build     # or: docker compose up -d --build
+podman compose logs -f           # or: docker compose logs -f
+podman compose down              # or: docker compose down
+```
+
+The Compose file reads `MODELS_DIR` from the gitignored `.env` file and mounts
+it read-only at `/models`. It accepts the same overrides listed below
+(`PORT`, `MEMORY`, `NGL`, `THREADS`, `BIND_IP`, `FRONTEND_MODE`, etc.) plus
+`LLAMA_OMNI_REPO` and `LLAMA_OMNI_REF` for the image build. Note that
+`podman-compose` 1.6.0 ignores `memswap_limit` and uses Podman's default swap
+allowance; use `container/run.sh` if strict swap disabling is needed. Docker
+Compose honors `memswap_limit`.
+
 Open <http://localhost:9529>. `localhost` is a secure context, so microphone
 and camera work over plain HTTP.
 
