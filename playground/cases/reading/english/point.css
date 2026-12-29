@@ -1,0 +1,64 @@
+.word-mark {
+  position: absolute;
+  inset: 0;
+  container-type: size;
+  pointer-events: none;
+  --reach: min(16cqw, 92px);
+  --ink: #ffed80;
+}
+.room-image .word-mark svg {
+  inset: var(--y) auto auto var(--x);
+  width: var(--reach);
+  height: var(--reach);
+  transform-origin: top left;
+  transform: scale(var(--dx), var(--dy));
+  overflow: visible;
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 4.5;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+  filter: drop-shadow(0 1px 2px #151100bb);
+}
+.word-mark span {
+  position: absolute;
+  inset: 0 auto auto 0;
+  --tail-x: calc(var(--x) + var(--dx) * var(--reach));
+  --tail-y: calc(var(--y) + var(--dy) * var(--reach));
+  transform: translate(
+    clamp(6px, var(--tail-x) - 50%, 100cqw - 100% - 6px),
+    clamp(6px, var(--tail-y) - 50%, 100cqh - 100% - 6px)
+  );
+  width: max-content;
+  max-width: 46%;
+  box-sizing: border-box;
+  overflow-wrap: anywhere;
+  padding: 0.28em 0.68em;
+  font:
+    650 clamp(16px, 3.6cqw, 26px)/1.2 system-ui,
+    sans-serif;
+  background: var(--ink);
+  color: #192335;
+  border-radius: 0.6em;
+  box-shadow: 0 2px 10px #0003;
+}
+.room-clean .word-mark {
+  visibility: hidden;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .word-mark {
+    animation: word-appear 160ms ease-out;
+  }
+  @keyframes word-appear {
+    from {
+      opacity: 0;
+    }
+  }
+}
+.word-hints {
+  font-size: 13px;
+  line-height: 1.5;
+  color: #626d80;
+  text-wrap: balance;
+  text-align: center;
+}

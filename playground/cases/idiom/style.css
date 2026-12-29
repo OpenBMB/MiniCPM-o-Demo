@@ -1,0 +1,288 @@
+.call:has(.idiom-paper) {
+  --ig-green: #116354;
+  --ig-border: #e1e8e6;
+  gap: clamp(7px, 1.3vh, 16px);
+  padding: 6px 0 16px;
+}
+.call:has(.idiom-paper) .workspace {
+  display: grid;
+  width: min(94%, 940px, 115vh);
+  grid-template-columns: 1.25fr 1fr;
+  grid-template-rows: clamp(178px, 23vh, 214px) clamp(88px, 14vh, 146px) auto;
+  gap: 14px;
+  text-align: left;
+}
+.stage-host:has(.idiom-paper),
+.stage-host > div:has(> .idiom-paper) {
+  display: contents;
+}
+.call:has(.idiom-paper) video {
+  grid-area: 1/1/3/2;
+  width: 100%;
+  height: 100%;
+  max-height: none;
+  background: #122123;
+  object-fit: contain;
+}
+.idiom-paper,
+.idiom-fill,
+.idiom-log {
+  border-radius: 20px;
+  padding: 16px 20px;
+  border: 1px solid var(--ig-border);
+  font-size: 14px;
+  min-width: 0;
+}
+.idiom-paper {
+  grid-area: 1/2;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  background:
+    radial-gradient(ellipse at 90% 100%, #ffe6c8, transparent 66%), #fff6e9;
+  border-color: #f5e3ce;
+  color: #94502a;
+}
+.ig-line,
+.ig-line > *,
+.ig-clue,
+.ig-proposal,
+.ig-squares,
+.ig-history > div {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.ig-line {
+  justify-content: space-between;
+  font-size: 13px;
+  min-height: 28px;
+}
+.ig-line strong {
+  font-size: 16px;
+  color: #183e38;
+}
+.ig-line button {
+  font-size: 13px;
+  background: #ffffffad;
+  border: 1px solid #0001;
+  padding: 6px 11px;
+}
+.ig-line button:hover {
+  background: white;
+  border-color: currentColor;
+}
+.ig-line svg {
+  width: 16px;
+  height: 16px;
+}
+.ig-target,
+.ig-squares > div,
+.ig-proposal button:not(.ig-all) {
+  font-family: "Kaiti SC", "STKaiti", "Songti SC", serif;
+  font-weight: 700;
+}
+.ig-target {
+  color: #602915;
+  text-align: center;
+  font-size: clamp(38px, min(4.4vw, 6.2vh), 60px);
+  letter-spacing: 0.17em;
+  text-indent: 0.17em;
+}
+.ig-rule {
+  text-align: center;
+  font-size: 13px;
+}
+.idiom-fill {
+  grid-area: 3/1;
+  background: #f4faf7;
+}
+.ig-line em {
+  color: var(--ig-green);
+  font: 600 14px system-ui;
+}
+.ig-squares {
+  justify-content: center;
+  gap: 4%;
+  margin: 10px auto 0;
+}
+.ig-squares > div {
+  width: min(20%, 9vh, 84px);
+  aspect-ratio: 1;
+  display: grid;
+  place-items: center;
+  border: 1px dashed #9fbfb4;
+  border-radius: 14%;
+  background:
+    linear-gradient(transparent 49%, #e6efea 49% 51%, transparent 51%),
+    linear-gradient(90deg, transparent 49%, #e6efea 49% 51%, transparent 51%),
+    white;
+  font-size: clamp(32px, 5.6vh, 52px);
+}
+.ig-squares .ink {
+  background: var(--ig-green);
+  color: white;
+  border: 1px solid var(--ig-green);
+  animation: ig-stamp 0.24s ease-out;
+}
+@keyframes ig-stamp {
+  from {
+    transform: scale(1.15);
+    opacity: 0.45;
+  }
+}
+.idiom-log {
+  grid-area: 2/2/4/3;
+  color: #67736f;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-height: 0;
+}
+.ig-clue {
+  color: #46645d;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+.ig-clue svg {
+  color: #b87720;
+}
+.ig-proposal {
+  min-height: 44px;
+}
+.ig-proposal button:not(.ig-all) {
+  background: #e2f6ed;
+  color: #0e674e;
+  position: relative;
+  border: 1px solid #73bc9f;
+  border-radius: 9px;
+  width: min(15%, 46px);
+  height: 44px;
+  font-size: 25px;
+}
+.ig-proposal button:not(.ig-all):disabled {
+  opacity: 1;
+  color: #384541;
+  background: #f4f6f5;
+  border-color: transparent;
+}
+.ig-proposal button:enabled:hover,
+.ig-all:hover {
+  background: #104b42;
+  color: white;
+}
+.ig-proposal svg {
+  position: absolute;
+  right: -4px;
+  top: -5px;
+  background: var(--ig-green);
+  color: white;
+  border-radius: 50%;
+  padding: 2px;
+}
+.ig-all {
+  background: var(--ig-green);
+  color: white;
+  padding: 10px 12px;
+  font-size: 13px;
+  margin-left: auto;
+}
+.ig-tip {
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--ig-green);
+}
+.ig-history {
+  overflow-y: auto;
+  min-height: 0;
+  max-height: 105px;
+  border-top: 1px solid var(--ig-border);
+  font-size: 13px;
+  flex: 1;
+}
+.ig-history > div {
+  padding-top: 9px;
+  gap: 12px;
+}
+.ig-history b {
+  flex: none;
+  letter-spacing: 0.08em;
+  color: #434c4b;
+}
+.ig-history span {
+  overflow-wrap: anywhere;
+}
+.call:has(.idiom-paper) > p {
+  font-size: 13px;
+}
+.call:has(.idiom-paper) .caption {
+  max-height: 3em;
+}
+@media (max-width: 1000px), (max-height: 760px) {
+  .idiom-paper,
+  .idiom-fill,
+  .idiom-log {
+    padding: 12px 14px;
+  }
+  .idiom-log {
+    gap: 7px;
+  }
+  .call:has(.idiom-paper) .workspace {
+    gap: 10px;
+  }
+}
+@media (max-width: 740px) {
+  .call:has(.idiom-paper) .workspace {
+    grid-template-columns: 1fr 1.15fr;
+    grid-template-rows: 150px auto auto;
+    width: min(95%, 560px);
+  }
+  .call:has(.idiom-paper) video {
+    grid-area: 1/1;
+    border-radius: 14px;
+  }
+  .idiom-paper,
+  .idiom-fill,
+  .idiom-log {
+    border-radius: 14px;
+    padding: 10px;
+  }
+  .idiom-paper .ig-line {
+    font-size: 11px;
+    flex-wrap: wrap;
+    gap: 2px;
+  }
+  .idiom-paper .ig-line svg {
+    display: none;
+  }
+  .idiom-paper button {
+    padding: 4px 7px;
+    font-size: 12px;
+  }
+  .ig-target {
+    font-size: clamp(25px, 7.5vw, 38px);
+  }
+  .ig-rule {
+    font-size: 11px;
+  }
+  .idiom-fill {
+    grid-area: 2/1/3/3;
+  }
+  .ig-squares {
+    margin-top: 5px;
+  }
+  .ig-squares > div {
+    width: min(18%, 62px);
+    font-size: 36px;
+  }
+  .idiom-log {
+    grid-area: 3/1/4/3;
+  }
+  .ig-history {
+    flex: auto;
+    max-height: 72px;
+  }
+  .ig-all {
+    padding: 9px;
+  }
+}

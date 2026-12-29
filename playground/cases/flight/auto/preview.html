@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>手动试飞 · AI 飞行员</title>
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        background: #060e20;
+        color: #effaff;
+        font:
+          15px system-ui,
+          sans-serif;
+        font-variant-numeric: tabular-nums;
+      }
+      main {
+        width: min(94vw, 540px, max(270px, calc((100dvh - 158px) * 0.84375)));
+        margin: 0 auto;
+      }
+      header,
+      section,
+      footer {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        height: 48px;
+      }
+      h1 {
+        font-size: 18px;
+      }
+      a,
+      strong {
+        color: #89ecff;
+        text-decoration: none;
+      }
+      section,
+      footer {
+        color: #a5bbd7;
+        font-size: 14px;
+      }
+      b,
+      strong {
+        font-size: 19px;
+      }
+      b {
+        color: white;
+      }
+      canvas {
+        display: block;
+        width: 100%;
+        border-radius: 14px;
+        box-shadow: 0 0 0 1px #294067;
+        cursor: crosshair;
+        touch-action: manipulation;
+      }
+      button {
+        font: inherit;
+        background: #153668;
+        color: white;
+        border: 1px solid #345382;
+        border-radius: 8px;
+        padding: 6px 12px;
+        cursor: pointer;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <header>
+        <h1>手动试飞</h1>
+        <a href="/?flight=auto#flight">让 O5.5 驾驶 ↗</a>
+      </header>
+      <section>
+        <span>击落 <b id="kills">0</b></span>
+        <strong id="clock">60 s</strong>
+        <span>逃脱 <b id="escaped">0</b></span>
+      </section>
+      <canvas aria-label="点击左、中、右航道开火"></canvas>
+      <footer>
+        <span>点航道或按 1、2、3 开火</span><button>重新开始</button>
+      </footer>
+    </main>
+    <script type="module" src="./preview.ts"></script>
+  </body>
+</html>

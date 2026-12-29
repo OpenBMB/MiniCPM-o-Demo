@@ -1,0 +1,1021 @@
+/* Only Gallery modes opt into this composition. Main entrance rules stay untouched. */
+.gallery-workspace {
+  --stage-gap: 20px;
+}
+.gallery-workspace .workspace-header {
+  border-bottom: 1px solid #eceff3;
+}
+.workspace.gallery-workspace .workspace-content {
+  gap: 0;
+  overflow: hidden;
+  padding: var(--stage-gap) var(--stage-gap) var(--stage-gap) 32px;
+}
+.workspace.gallery-workspace .view-heading {
+  position: relative;
+  z-index: 2;
+  height: 0;
+  min-height: 0;
+  margin: 0;
+  overflow: visible;
+  white-space: nowrap;
+  flex-wrap: nowrap;
+  line-height: 22px;
+  padding-right: calc((100% - 28px) / 3 + 28px);
+}
+.gallery-workspace .mode-pill {
+  display: none;
+}
+.workspace.gallery-workspace .error-banner,
+.workspace.gallery-workspace .endpoint-notice {
+  margin: 28px 0 12px;
+  flex-shrink: 0;
+}
+.gallery-workspace .main-stage {
+  margin: 0;
+}
+.gallery-workspace .stage-left {
+  padding-top: 30px;
+}
+.gallery-workspace .stage-focus {
+  container: gallery-focus / size;
+  overflow: hidden;
+}
+.gallery-workspace .dock-side {
+  display: none;
+}
+.gallery-workspace .live-footnote {
+  text-align: center;
+}
+.gallery-workspace .gallery-archive-note {
+  position: relative;
+  height: 0;
+  min-height: 0;
+  margin: 0;
+  overflow: visible;
+  font-size: 13px;
+  line-height: 1.7;
+  color: var(--text-secondary);
+}
+.gallery-workspace .gallery-scene-intro {
+  flex-shrink: 0;
+  padding: 8px 0 16px;
+}
+.gallery-workspace .gallery-scene-intro h1 {
+  margin: 0 0 8px;
+  font-size: 26px;
+  font-weight: 600;
+}
+.gallery-workspace .gallery-scene-intro p {
+  margin: 0;
+  line-height: 1.7;
+  color: var(--text-secondary);
+}
+.gallery-workspace .gallery-scene {
+  container: gallery-scene / size;
+  display: flex;
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+  border-radius: 22px;
+  background: #f6f7f9;
+  padding: 16px;
+}
+.gallery-workspace .gallery-scene .scene-host {
+  min-width: 0;
+  min-height: 0;
+  height: 100%;
+}
+.gallery-workspace .gallery-scene .scene-host .stage {
+  min-height: 0;
+  height: 100%;
+  border: 0;
+  border-radius: 0;
+  padding: 0;
+  background: transparent;
+}
+.gallery-workspace .gallery-scene .scene-host.visible {
+  display: flex;
+}
+.gallery-workspace .gallery-scene .scene-mount {
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  height: 100%;
+}
+.gallery-workspace .task-stage,
+.gallery-workspace .event-stage {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  height: 100%;
+  padding: 0;
+}
+.gallery-workspace .task-empty,
+.gallery-workspace .gallery-scene .scene-host .stage .empty-state {
+  position: relative;
+  display: block;
+  flex: 1;
+  height: 100%;
+  min-height: 0;
+  padding: 0;
+  overflow: hidden;
+  text-align: left;
+}
+.gallery-workspace .gallery-guide {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: calc(100% - 8px);
+  max-width: 600px;
+  margin: 0;
+  transform: translate(-50%, -50%) scale(var(--guide-fit, 1));
+  transform-origin: center;
+  color: var(--ink);
+  text-align: left;
+}
+.gallery-workspace .guide-heading {
+  margin-bottom: 24px;
+}
+.gallery-workspace .guide-heading h2 {
+  margin: 0;
+  font-size: 22px;
+  line-height: 1.45;
+  font-weight: 600;
+  color: var(--ink);
+}
+.gallery-workspace .guide-steps {
+  display: grid;
+  gap: 18px;
+  padding: 0;
+  margin: 0 0 24px;
+  list-style: none;
+}
+.gallery-workspace .guide-steps li {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+}
+.gallery-workspace .guide-step-number {
+  display: grid;
+  place-items: center;
+  flex: 0 0 27px;
+  height: 27px;
+  border-radius: 50%;
+  background: #e6ebf1;
+  color: #52677e;
+  font-size: 13px;
+  font-weight: 600;
+}
+.gallery-workspace .guide-steps strong {
+  display: block;
+  color: #334155;
+  font-size: 18px;
+  line-height: 1.6;
+  font-weight: 500;
+}
+.gallery-workspace .guide-example > span {
+  color: #788597;
+  font-size: 14px;
+  line-height: 1.4;
+}
+.gallery-workspace .guide-example ul {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  padding: 0;
+  margin: 8px 0 0;
+  list-style: none;
+}
+.gallery-workspace .guide-example li {
+  min-width: 0;
+  padding: 12px;
+  border: 1px solid #e1e6ee;
+  border-radius: 12px;
+  background: #fff;
+}
+.gallery-workspace .guide-example blockquote {
+  margin: 0;
+  color: #34495f;
+  font-size: 16px;
+  line-height: 1.6;
+  font-weight: 500;
+}
+@container gallery-scene (max-width: 440px) {
+  .gallery-workspace .gallery-board .guide-example ul {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+.gallery-workspace .event-stage > header {
+  display: none;
+}
+.gallery-workspace .task-stage > header,
+.gallery-workspace .event-stage > header {
+  flex-shrink: 0;
+  padding: 4px 0 8px;
+}
+.gallery-workspace .task-stage > header {
+  transform: translateY(-6px);
+}
+.gallery-workspace .task-entries,
+.gallery-workspace .injected-events {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  margin-bottom: 0;
+}
+.gallery-workspace .gallery-composer {
+  flex: none;
+  margin-top: 10px;
+}
+.gallery-workspace .gallery-composer .composer-caption {
+  display: none;
+}
+.gallery-workspace .gallery-composer .composer {
+  padding: 10px 12px;
+}
+.gallery-workspace .gallery-composer .composer:focus-within {
+  box-shadow: inset 0 0 0 1px #3b82f6;
+}
+.gallery-workspace .gallery-composer .composer textarea {
+  height: 36px !important;
+  min-height: 36px;
+  max-height: 36px;
+  overflow-y: auto;
+}
+.gallery-workspace .gallery-composer .composer-tools {
+  margin-top: 6px;
+}
+.gallery-workspace .event-examples .secondary-button {
+  border: 1px solid #e5e7eb;
+  border-radius: 18px;
+  background: #fff;
+  color: var(--text-regular);
+  white-space: nowrap;
+  text-align: left;
+  font-size: 11px;
+  padding: 4px 8px;
+}
+.gallery-workspace .composer-left {
+  min-width: 0;
+  flex: 1;
+}
+.gallery-workspace .event-examples {
+  margin: 0;
+}
+.gallery-workspace .composer-right {
+  align-self: flex-end;
+}
+.gallery-workspace .gallery-board .scene-host[data-demo='board'] .stage {
+  display: flex;
+  flex-direction: column;
+}
+.gallery-workspace .gallery-board .scene-host[data-demo='board'] .stage.is-empty {
+  align-items: stretch;
+}
+.gallery-workspace .gallery-board .empty-state {
+  width: 100%;
+}
+.gallery-workspace .board-deck {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+}
+.gallery-workspace .board-viewport {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+  border-radius: 16px;
+}
+.gallery-workspace .board-track {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  transition: transform 280ms ease;
+}
+.gallery-workspace .board-page {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-rows: repeat(2, minmax(0, 1fr));
+  flex: 0 0 100%;
+  min-width: 0;
+  height: 100%;
+  gap: 12px;
+}
+.gallery-workspace .board-slot {
+  border: 1px dashed #e0e5ec;
+  border-radius: 16px;
+  background: #f1f3f6;
+}
+.gallery-workspace .gallery-board [data-demo='board'] .card {
+  min-width: 0;
+  min-height: 0;
+  border-radius: 16px;
+  background: #fff;
+  border-color: #e5e7eb;
+}
+.gallery-workspace .gallery-board [data-demo='board'] .card img,
+.gallery-workspace .gallery-board [data-demo='board'] .card .placeholder {
+  flex: 1;
+  height: 0;
+  min-height: 0;
+  object-fit: contain;
+  background: #fff;
+}
+.gallery-workspace .gallery-board .card-body {
+  flex-shrink: 0;
+  flex-wrap: wrap;
+  gap: 3px 8px;
+  padding: 8px 10px;
+}
+.gallery-workspace .gallery-board .card-body strong {
+  font-size: 13px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.gallery-workspace .board-page-count {
+  padding-top: 12px;
+  text-align: center;
+  color: #8590a0;
+  font-size: 12px;
+  line-height: 20px;
+}
+.gallery-workspace .board-deck .board-page-arrow {
+  position: absolute;
+  z-index: 2;
+  top: calc(50% - 16px);
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border: 1px solid #e3e7ed;
+  border-radius: 50%;
+  color: #52657b;
+  background: #fffffff2;
+  box-shadow: 0 3px 14px #26374d18;
+  opacity: 0;
+  pointer-events: none;
+  transform: translateY(-50%);
+  transition:
+    opacity 160ms ease,
+    background 160ms ease;
+}
+.gallery-workspace .board-page-arrow svg {
+  width: 20px;
+  height: 20px;
+}
+.gallery-workspace .board-page-arrow.previous {
+  left: 4px;
+}
+.gallery-workspace .board-page-arrow.next {
+  right: 4px;
+}
+.gallery-workspace .gallery-board:hover .board-page-arrow,
+.gallery-workspace .board-deck:focus-within .board-page-arrow {
+  opacity: 1;
+  pointer-events: auto;
+}
+.gallery-workspace .board-page-arrow:hover {
+  background: #fff;
+  color: var(--ink);
+}
+@media (hover: none) {
+  .gallery-workspace .board-deck .board-page-arrow {
+    opacity: 1;
+    pointer-events: auto;
+  }
+}
+.gallery-workspace [data-demo='rejection'] .speaker-grid {
+  grid-template-columns: repeat(auto-fill, minmax(min(190px, 100%), 1fr));
+  padding: 10px;
+}
+.gallery-workspace [data-demo='rejection'] .speaker-stage {
+  padding: 4px;
+}
+.gallery-workspace .speaker-now,
+.gallery-workspace .speaker-log-row {
+  background: #fff;
+}
+.gallery-workspace [data-demo='rejection'] .speaker-card.is-user.active,
+.gallery-workspace [data-demo='rejection'] .speaker-card.is-other.active {
+  box-shadow: none;
+}
+.gallery-workspace .speaker-log ol {
+  padding-left: 0;
+}
+.gallery-workspace .speaker-log-row {
+  grid-template-columns: 40px minmax(0, 1fr);
+}
+.gallery-workspace .speaker-log-row .what,
+.gallery-workspace .speaker-log-row .text {
+  grid-column: 1 / -1;
+}
+.gallery-workspace .workspace-path,
+.gallery-workspace .task-entries,
+.gallery-workspace .injected-events {
+  overflow-wrap: anywhere;
+}
+.gallery-workspace .task-entry-head {
+  flex-wrap: wrap;
+}
+.gallery-workspace .task-entries pre {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 900px) {
+  .workspace.gallery-workspace .view-heading {
+    padding-right: 0;
+  }
+  .gallery-workspace .main-stage {
+    grid-template-rows: minmax(0, 1.3fr) minmax(0, 1fr);
+  }
+}
+/* Mobile already owns the scrolling surface and fixed dock; scope adjustments here. */
+.mobile-playground .gallery-workspace .workspace-content {
+  overflow: visible;
+  padding: 12px 12px calc(var(--mobile-dock-height) + 14px);
+}
+.mobile-playground .gallery-workspace .stage-left {
+  padding-top: 0;
+}
+.mobile-playground .gallery-workspace .workspace-actions {
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+.mobile-playground .gallery-workspace .stage-dock .dock-side {
+  display: none;
+}
+.mobile-playground .gallery-workspace .stage-focus {
+  height: max(320px, 32dvh);
+  min-height: 0;
+  display: flex;
+  padding: 12px;
+}
+.mobile-playground .gallery-workspace .gallery-scene-intro {
+  padding: 0 0 8px;
+}
+.mobile-playground .gallery-workspace .gallery-scene-intro h1 {
+  margin: 0;
+  font-size: 17px;
+  line-height: 24px;
+}
+.mobile-playground .gallery-workspace .gallery-scene-intro p {
+  display: none;
+}
+.mobile-playground .gallery-workspace .gallery-scene {
+  flex: 1;
+  min-height: 0;
+  max-height: none;
+  padding: 10px;
+}
+.mobile-playground .gallery-workspace .gallery-board .scene-host .stage {
+  display: flex;
+}
+.mobile-playground .gallery-workspace .board-deck {
+  min-height: 0;
+}
+.mobile-playground .gallery-workspace .board-page {
+  gap: 7px;
+}
+.mobile-playground .gallery-workspace .gallery-board .card-body {
+  padding: 5px 6px;
+}
+.mobile-playground .gallery-workspace .gallery-board .card-body strong {
+  font-size: 12px;
+}
+
+/* Every screen shows the same instructions; only spacing and type size adapt. */
+@container gallery-focus (max-height: 360px) {
+  .gallery-workspace .gallery-scene-intro {
+    padding: 0 0 8px;
+  }
+  .gallery-workspace .gallery-scene-intro h1 {
+    margin: 0;
+    font-size: 18px;
+    line-height: 24px;
+  }
+  .gallery-workspace .gallery-scene-intro p {
+    display: none;
+  }
+  .gallery-workspace .gallery-scene {
+    padding: 10px;
+  }
+  .gallery-workspace .gallery-composer .composer {
+    padding: 6px 8px;
+  }
+  .gallery-workspace .gallery-composer .composer textarea {
+    display: block;
+    height: 32px !important;
+    min-height: 32px;
+    max-height: 32px;
+  }
+  .gallery-workspace .gallery-composer .composer-tools {
+    margin-top: 4px;
+  }
+  .gallery-workspace .gallery-composer .send-button {
+    width: 26px;
+    height: 26px;
+  }
+}
+@container gallery-scene (max-height: 380px) {
+  .gallery-workspace .guide-heading {
+    margin-bottom: 14px;
+  }
+  .gallery-workspace .guide-heading h2 {
+    font-size: 18px;
+  }
+  .gallery-workspace .guide-steps {
+    gap: 10px;
+    margin-bottom: 14px;
+  }
+  .gallery-workspace .guide-steps strong {
+    font-size: 15px;
+    line-height: 1.45;
+  }
+  .gallery-workspace .guide-example li {
+    padding: 10px;
+  }
+  .gallery-workspace .guide-example blockquote {
+    font-size: 14px;
+    line-height: 1.5;
+  }
+}
+@container gallery-scene (max-height: 260px) {
+  .gallery-workspace .guide-heading {
+    margin-bottom: 8px;
+  }
+  .gallery-workspace .guide-heading h2 {
+    font-size: 16px;
+    line-height: 20px;
+  }
+  .gallery-workspace .guide-steps {
+    gap: 6px;
+    margin-bottom: 8px;
+  }
+  .gallery-workspace .guide-step-number {
+    flex-basis: 20px;
+    height: 20px;
+    font-size: 11px;
+  }
+  .gallery-workspace .guide-steps strong {
+    font-size: 14px;
+  }
+  .gallery-workspace .guide-steps li {
+    gap: 8px;
+  }
+  .gallery-workspace .guide-example ul {
+    gap: 8px;
+    margin-top: 4px;
+  }
+  .gallery-workspace .guide-example li {
+    padding: 6px;
+    border-radius: 8px;
+  }
+  .gallery-workspace .guide-example > span {
+    font-size: 11px;
+  }
+  .gallery-workspace .guide-example blockquote {
+    font-size: 12px;
+    line-height: 1.4;
+  }
+}
+@container gallery-scene (max-height: 180px) {
+  .gallery-workspace .guide-heading {
+    margin-bottom: 6px;
+  }
+  .gallery-workspace .guide-heading h2 {
+    font-size: 14px;
+    line-height: 18px;
+  }
+  .gallery-workspace .guide-steps {
+    gap: 4px;
+    margin-bottom: 6px;
+  }
+  .gallery-workspace .guide-steps strong {
+    font-size: 13px;
+    line-height: 1.4;
+  }
+  .gallery-workspace .guide-step-number {
+    flex-basis: 18px;
+    height: 18px;
+    font-size: 10px;
+  }
+  .gallery-workspace .guide-example li {
+    padding: 4px;
+  }
+  .gallery-workspace .guide-example blockquote {
+    font-size: 11px;
+    line-height: 1.35;
+  }
+}
+@container gallery-scene (max-height: 160px) and (min-width: 440px) {
+  .gallery-workspace .gallery-guide {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 6px 16px;
+  }
+  .gallery-workspace .guide-heading {
+    grid-column: 1 / -1;
+    margin: 0;
+  }
+  .gallery-workspace .guide-steps {
+    margin: 0;
+  }
+}
+
+/* Match the main entrance's status row and fixed control row. */
+.gallery-workspace .connection-status {
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+.gallery-workspace .session-id {
+  white-space: nowrap;
+  text-align: right;
+}
+.gallery-workspace .session-identifiers {
+  min-width: 0;
+  overflow: visible;
+}
+.gallery-workspace .stage-dock .main-live-controls {
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  grid-template-rows: 48px;
+  gap: 14px;
+  min-height: 48px;
+}
+.gallery-workspace .main-live-controls > .start-button {
+  grid-column: 2;
+  grid-row: 1;
+  order: 0;
+}
+.gallery-workspace .main-live-controls > .dock-group.left {
+  grid-column: 1;
+  grid-row: 1;
+}
+.gallery-workspace .main-live-controls > .dock-group.right {
+  grid-column: 3;
+  grid-row: 1;
+  justify-content: flex-end;
+  flex-wrap: nowrap;
+}
+@container (max-width: 480px) {
+  .gallery-workspace .main-live-controls > .start-button {
+    width: clamp(96px, 30cqi, 148px);
+    padding-inline: 12px;
+  }
+  .gallery-workspace .dock-group .audio-bars {
+    display: none;
+  }
+  .gallery-workspace .main-live-controls .dock-tool {
+    width: 32px;
+    min-width: 32px;
+  }
+  .gallery-workspace .dock-group.right {
+    gap: 4px;
+  }
+}
+.mobile-playground .workspace.gallery-workspace .view-heading {
+  position: static;
+  height: auto;
+  min-height: 24px;
+  padding: 0;
+  margin: 0 0 10px;
+  flex-wrap: nowrap;
+  gap: 8px;
+}
+.mobile-playground .gallery-workspace .session-id {
+  flex: 1;
+  max-width: none;
+  font-size: 10px;
+}
+.mobile-playground .workspace.gallery-workspace .error-banner,
+.mobile-playground .workspace.gallery-workspace .endpoint-notice {
+  margin: 0 0 12px;
+}
+.mobile-playground .gallery-workspace .main-stage {
+  display: flex;
+  flex: none;
+}
+.mobile-playground .gallery-workspace .gallery-archive-note {
+  position: static;
+  height: auto;
+  margin: 0 0 12px;
+  font-size: 12px;
+}
+.mobile-playground .gallery-workspace .stage-dock .main-live-controls {
+  grid-template-columns: minmax(0, 1fr) clamp(84px, calc(100vw - 232px), 104px) minmax(0, 1fr);
+  grid-template-rows: 34px;
+  min-height: 34px;
+  gap: 4px;
+}
+.mobile-playground .gallery-workspace .main-live-controls > .start-button {
+  width: 100%;
+  max-width: 104px;
+}
+.mobile-playground .gallery-workspace .main-live-controls .dock-tool {
+  width: 40px;
+  min-width: 40px;
+}
+.mobile-playground .gallery-workspace .gallery-composer {
+  margin-top: 8px;
+}
+.mobile-playground .gallery-workspace .gallery-composer .composer {
+  padding: 6px 8px;
+}
+.mobile-playground .gallery-workspace .gallery-composer .composer textarea {
+  height: 32px !important;
+  min-height: 32px;
+  max-height: 32px;
+  font-size: 16px;
+}
+.mobile-playground .gallery-workspace .gallery-composer .composer-tools {
+  margin-top: 4px;
+  gap: 6px;
+}
+.mobile-playground .gallery-workspace .gallery-composer .event-examples {
+  flex-wrap: nowrap;
+  gap: 4px;
+}
+.mobile-playground .gallery-workspace .event-examples .secondary-button {
+  padding: 4px 6px;
+  font-size: 10px;
+}
+.mobile-playground .gallery-workspace .gallery-composer .send-button {
+  width: 26px;
+  height: 26px;
+}
+@media (max-width: 389px) {
+  .mobile-playground .gallery-workspace .main-live-controls .dock-tool {
+    width: 32px;
+    min-width: 32px;
+  }
+}
+
+/* ==== Gallery 体验页（新版设计稿）：不显示右侧对话 / Unit，场景是白底细边框的大卡片 ==== */
+.gallery-workspace .gallery-stage.no-side {
+  grid-template-columns: minmax(0, 1fr);
+}
+.workspace.gallery-workspace:has(.gallery-stage.no-side) .view-heading {
+  padding-right: 0;
+}
+.gallery-workspace .gallery-scene-intro {
+  padding: 10px 0 24px;
+}
+.gallery-workspace .gallery-scene-intro h1 {
+  margin: 0 0 12px;
+  font-size: 30px;
+  font-weight: 700;
+  color: var(--ink);
+}
+.gallery-workspace .gallery-scene-intro p {
+  font-size: 14px;
+  color: #6b7385;
+}
+.gallery-workspace .gallery-scene {
+  border: 1px solid #e6eaf2;
+  border-radius: 20px;
+  background: #fff;
+}
+/* 玩法指南：标题、带体验主题色的圆形序号、示例句子 */
+.gallery-workspace .guide-heading h2 {
+  font-size: 24px;
+  font-weight: 700;
+}
+.gallery-workspace .guide-steps {
+  gap: 22px;
+  margin-bottom: 36px;
+}
+.gallery-workspace .guide-steps li {
+  align-items: center;
+  gap: 16px;
+}
+.gallery-workspace .guide-step-number {
+  flex-basis: 34px;
+  height: 34px;
+  background: color-mix(in srgb, var(--case-accent) 16%, #fff);
+  color: var(--case-accent);
+  font-size: 14px;
+  font-weight: 500;
+}
+.gallery-workspace .guide-steps strong {
+  color: #4b5563;
+  font-size: 17px;
+  font-weight: 400;
+}
+.gallery-workspace .guide-example > span {
+  font-size: 13px;
+  color: #6b7385;
+}
+.gallery-workspace .guide-example ul {
+  gap: 16px;
+  margin-top: 14px;
+}
+.gallery-workspace .guide-example li {
+  min-height: 92px;
+  padding: 16px 16px;
+  border: 1px solid #e3e8f0;
+  background: #f5f7fb;
+}
+.gallery-workspace .guide-example blockquote {
+  color: #1f2937;
+  font-size: 15px;
+  font-weight: 600;
+}
+/* 底部只有一个蓝色的「开始对话」（对话中仍是原来的结束按钮） */
+.gallery-workspace .main-live-controls > .start-button:not(.stop) {
+  min-width: 164px;
+  height: 46px;
+  border-radius: 23px;
+  background: #2f5fd8;
+  color: #fff;
+  font-size: 15px;
+  font-weight: 600;
+  box-shadow: none;
+}
+.gallery-workspace .main-live-controls > .start-button:not(.stop):hover:not(:disabled) {
+  background: #2853c4;
+}
+/* 玩法指南在没有右栏时更宽一些，和设计稿一致 */
+.gallery-workspace .gallery-stage.no-side .gallery-guide {
+  max-width: 760px;
+}
+/* 外部事件：消息输入框和上面的场景卡片一样宽、同样的白底细边框 */
+.gallery-workspace .gallery-composer .composer {
+  width: auto;
+  max-width: none;
+  border: 1px solid #e6eaf2;
+  border-radius: 16px;
+  background: #fff;
+  box-shadow: none;
+}
+.gallery-workspace .gallery-composer .composer-wrap {
+  max-width: none;
+  margin: 0;
+}
+
+/* ==== Gallery 体验页（电脑版）：顶栏和主入口同一条不动；顶栏下面整块是白色面板，
+   位置大小和主入口的对话白卡一样；「返回」在左上角「准备就绪」前面 ==== */
+.workspace.gallery-workspace.gallery-desk .workspace-content {
+  margin: var(--stage-gap) var(--stage-gap) var(--stage-gap) 32px;
+  padding: 24px 96px 24px;
+  border: 1px solid #edf0f5;
+  border-radius: 20px;
+  background: #fff;
+}
+.workspace.gallery-workspace.gallery-desk .view-heading {
+  top: 0;
+  padding-left: 0;
+  justify-content: flex-start;
+  gap: 14px;
+}
+.gallery-desk .view-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 26px;
+  padding: 0 10px 0 6px;
+  border-radius: 13px;
+  background: #f2f4f8;
+  color: #4b5563;
+  font-size: 13px;
+}
+.gallery-desk .view-back:hover {
+  background: #e8ecf3;
+  color: var(--ink);
+}
+/* 顶栏和主入口完全一致：不要 Gallery 旧顶栏的下边框 */
+.gallery-desk .workspace-header.desk-header {
+  border-bottom: 0;
+}
+/* Gallery 体验页（电脑版）：顶栏和白色面板周围和主入口一样是淡蓝灰底（#f5f7fb），不是白色 */
+.experience:has(.gallery-desk),
+.workspace.gallery-workspace.gallery-desk,
+.gallery-desk .workspace-header.desk-header {
+  background: #f5f7fb;
+}
+
+/* ==== 灵感画板对话中（电脑版设计稿）：左边白卡是画板（左侧 Unit 刻度），右边白卡是「对话记录」；
+   底部只有麦克风 · 聆听中 / 回答中动图 · 结束对话 ==== */
+.workspace.gallery-workspace.gallery-desk .workspace-content:has(.gallery-call) {
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+.workspace.gallery-workspace.gallery-desk:has(.gallery-call) .view-heading {
+  top: 28px;
+  padding: 0 0 0 40px;
+}
+.gallery-workspace .gallery-stage.gallery-call {
+  grid-template-columns: minmax(0, 5fr) minmax(280px, 2fr);
+  gap: 32px;
+}
+.gallery-workspace .gallery-call .stage-left {
+  position: relative;
+  padding: 60px 40px 28px 48px;
+  border: 1px solid #edf0f5;
+  border-radius: 20px;
+  background: #fff;
+}
+.gallery-workspace .gallery-call .unit-ruler {
+  left: 12px;
+}
+.gallery-workspace .gallery-call .stage-dock {
+  display: flex;
+  justify-content: center;
+  padding-top: 20px;
+}
+.gallery-call .gallery-call-bar {
+  align-items: center;
+  gap: clamp(96px, 12vw, 180px);
+}
+.gallery-call .gallery-call-bar .call-icon {
+  width: 52px;
+  height: 52px;
+}
+.gallery-call .gallery-call-bar .call-button .call-label {
+  display: none;
+}
+/* 麦克风打开时也是浅灰圆、深色图标（设计稿），闭麦时换成划线图标 */
+.gallery-call .gallery-call-bar .cb-mic.on .call-icon {
+  background: #eef1f7;
+  color: #4b5563;
+}
+.gallery-call .gallery-call-bar .cb-exit .call-icon {
+  border: 1px solid #e6eaf2;
+  background: #fff;
+  color: #4b5563;
+}
+.gallery-call .gallery-call-bar .call-orb {
+  gap: 10px;
+  min-width: 72px;
+  font-size: 14px;
+}
+.gallery-call .gallery-call-bar .call-orb .state-orb.small {
+  width: 72px;
+  height: 72px;
+}
+.gallery-call .gallery-call-bar .call-orb > span {
+  margin-top: 6px;
+}
+.gallery-workspace .gallery-call .stage-side {
+  gap: 0;
+  padding: 0;
+  border: 1px solid #edf0f5;
+  border-radius: 20px;
+  background: #fff;
+  overflow: hidden;
+}
+.gallery-call .stage-side .conversation-record {
+  width: 100%;
+  margin: 0;
+  padding: 0;
+}
+.gallery-call .stage-side .conversation-record h2 {
+  margin: 0;
+  padding: 18px 22px 14px;
+  border-bottom: 1px solid #edf0f5;
+  font-size: 18px;
+}
+.gallery-call .stage-side .conversation-scroll {
+  gap: 20px;
+  padding: 20px 22px;
+}
+.gallery-call .stage-side .conversation-line {
+  max-width: 88%;
+  gap: 8px;
+}
+.gallery-call .stage-side .conversation-who {
+  font-size: 12px;
+  color: #8a93a3;
+}
+.gallery-call .stage-side .conversation-line p {
+  font-size: 14px;
+  line-height: 1.75;
+}
+.gallery-call .stage-side .conversation-line.user p {
+  padding: 8px 16px;
+  border-radius: 12px;
+  background: #f0f1f5;
+}
+.gallery-call .stage-side .conversation-line.assistant p {
+  padding: 0;
+  border-radius: 0;
+  background: none;
+}
+.gallery-call .stage-side .conversation-empty {
+  padding: 0 24px;
+  text-align: center;
+}
+/* 说话人识别没有左边的 Unit 刻度，左右留白一致 */
+.gallery-workspace .gallery-stage-rejection.gallery-call .stage-left {
+  padding-left: 40px;
+}
+/* 回看这几个 Agent 的会话：「已经结束」提示放在左边白卡的左上角（对话中这里是状态） */
+.gallery-archive .workspace-content:has(.gallery-call) .gallery-archive-note {
+  z-index: 2;
+  top: 24px;
+  padding-left: 40px;
+}

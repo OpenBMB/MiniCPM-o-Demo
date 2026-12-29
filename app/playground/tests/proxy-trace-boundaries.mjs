@@ -1,0 +1,32 @@
+import assert from 'node:assert/strict';
+import { mkdtemp, readFile, rm } from 'node:fs/promises';
+import os from 'node:os';
+import path from 'node:path';
+import { FrameParser, makeSink } from '../server/proxy-trace.ts';
+const rows=[];
+const p=new FrameParser((event,frame)=>rows.push({event,...frame}),false);
+p.feed(Buffer.from([0x81,5,65]));
+assert.equal(rows.length,1);assert.equal(rows[0].event,'frame_started');
+p.feed(Buffer.from([66,67,68]));assert.equal(rows.length,1);
+p.feed(Buffer.from([69]));assert.equal(rows.length,2);assert.equal(rows[1].event,'frame_completed');assert.equal(rows[1].byte_end,7);
+p.feed(Buffer.from([0x88,0]));assert.equal(rows.length,4);assert.equal(rows[3].byte_start,7);assert.equal(rows[3].frame_seq,2);
+const split=[];const q=new FrameParser((event,frame)=>split.push({event,...frame}),true);
+const hs=Buffer.from('HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\n\r\n');
+q.feed(hs.subarray(0,13));q.feed(Buffer.concat([hs.subarray(13),Buffer.from([0x82,126,0,130])]));
+assert.equal(split.length,1);q.feed(Buffer.alloc(129));assert.equal(split.length,1);q.feed(Buffer.alloc(1));assert.equal(split.length,2);assert.equal(split[1].stream_byte_start,hs.length);assert.equal(split[1].payload_bytes,130);
+const masked=[];const z=new FrameParser((e,f)=>masked.push({event:e,...f}),false);for(const b of Buffer.from([0x81,0x81,1,2,3,4,65]))z.feed(Buffer.from([b]));assert.equal(masked.length,2);assert.equal(masked[1].bytes,7);assert.equal(masked[1].masked,true);
+const compressed=[];const compressedParser=new FrameParser((event,frame)=>compressed.push({event,...frame}),false);
+compressedParser.feed(Buffer.from([0x41,1,1,0x89,0,0x80,1,2,0xc1,0]));
+const completed=compressed.filter(e=>e.event==='frame_completed');
+assert.equal(completed[0].rsv1,true);assert.equal(completed[0].fin,false);assert.equal(completed[0].message_seq,1);
+assert.equal(completed[1].opcode,9);assert.equal(completed[1].message_seq,undefined);
+assert.equal(completed[2].opcode,0);assert.equal(completed[2].message_seq,1);assert.equal(completed[2].rsv1,false);
+assert.equal(completed[3].message_seq,2);assert.equal(completed[3].rsv1,true);
+const dir=await mkdtemp(path.join(os.tmpdir(),'proxy-boundaries-'));
+try {
+ const file=path.join(dir,'trace.jsonl');const sink=makeSink({PLAYGROUND_PROXY_TRACE:'1',PLAYGROUND_PROXY_TRACE_PATH:file,PLAYGROUND_PROXY_TRACE_QUEUE_BYTES:'1024',PLAYGROUND_PROXY_TRACE_MAX_BYTES:'8192'});
+ for(let i=0;i<5000;i++)sink({event:'test',index:i});
+ await sink.drain();assert.ok(sink.stats().dropped_events>0);assert.ok(sink.stats().written_bytes<=8192);const disk=(await readFile(file,'utf8')).trim().split('\n').map(JSON.parse);assert.ok(disk.length>0);assert.equal(sink.stats().failed_writes,0);
+ const bad=makeSink({PLAYGROUND_PROXY_TRACE:'1',PLAYGROUND_PROXY_TRACE_PATH:dir});bad({event:'failure'});await bad.drain();assert.equal(bad.stats().failed_writes,1);
+ console.log(JSON.stringify({passed:true,parser_events:rows.length+split.length+masked.length,overflow_stats:sink.stats(),failure_stats:bad.stats()}));
+}finally{await rm(dir,{recursive:true,force:true});}

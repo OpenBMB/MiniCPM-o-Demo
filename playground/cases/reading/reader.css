@@ -1,0 +1,172 @@
+.call:has(.o5-reading) {
+  gap: 10px;
+  padding: 0 0 8px;
+  justify-content: flex-start;
+}
+.call:has(.o5-reading) > h1 {
+  display: none;
+}
+.call:has(.o5-reading) .workspace {
+  width: 100%;
+}
+.call .stage-host:has(.o5-reading) {
+  width: min(832px, 95%);
+  min-width: 0;
+}
+.o5-reading {
+  text-align: left;
+  color: #263337;
+}
+.o5-reading .reading-guide {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 13px;
+  color: #5c686d;
+  gap: 6px;
+  padding: 6px 4px 12px;
+}
+.o5-reading .reading-guide b {
+  font-weight: 500;
+  color: #13716b;
+}
+.o5-reading .paper-scroll {
+  overflow: auto;
+  height: clamp(210px, calc(100dvh - 311px), 900px);
+  overscroll-behavior: contain;
+  border: 1px solid #e2e4df;
+  border-radius: 16px;
+  box-shadow: 0 4px 18px #182e3708;
+  background: #fffefa;
+  scrollbar-color: #acbfbd transparent;
+  scrollbar-width: thin;
+}
+.o5-reading .paper-scroll:focus-visible {
+  outline: 2px solid #378983;
+}
+.o5-reading .sheet {
+  position: relative;
+}
+.o5-reading canvas {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.o5-reading .ink {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.call:has(.o5-reading) .caption {
+  font-size: 15px;
+  max-height: 3em;
+  color: #263337;
+}
+.call:has(.o5-reading) [role="status"] {
+  font-size: 13px;
+}
+@media (max-width: 620px) {
+  .o5-reading .paper-scroll {
+    height: clamp(205px, calc(100dvh - 335px), 720px);
+  }
+  .o5-reading .reading-guide {
+    font-size: 12px;
+  }
+}
+
+.picker:has(.reading-host) > .action {
+  order: 1;
+  margin-top: 16px;
+}
+.picker:has(.reading-host) > .deck {
+  margin-bottom: clamp(16px, 3vh, 32px);
+}
+.picker:has(.reading-host .call) > :not(.reading-host) {
+  display: none;
+}
+.picker:has(.reading-host .call) {
+  padding: 0;
+  justify-content: flex-start;
+}
+.reading-host {
+  width: 100%;
+  min-width: 0;
+}
+.reading-host video {
+  display: none !important;
+}
+.reading-pick {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.reading-pick select {
+  font-size: 15px;
+  background: white;
+  border-radius: 24px;
+  border: 1px solid #d5dce4;
+  padding: 0 14px;
+  height: 42px;
+  cursor: pointer;
+}
+.reading-pick span {
+  font-size: 13px;
+  color: #65707a;
+  width: 100%;
+  padding: 0 16px;
+  text-wrap: balance;
+}
+@media (max-width: 490px) {
+  .reading-pick {
+    flex-direction: column;
+    gap: 10px;
+  }
+  .reading-pick select {
+    font-size: 16px;
+  }
+}
+.o5-reading .paper-scroll {
+  background: white;
+  border-radius: 10px;
+}
+.o5-reading canvas {
+  position: sticky;
+  top: 0;
+  left: 0;
+}
+.o5-reading .reading-guide {
+  justify-content: flex-start;
+  gap: 12px;
+}
+.o5-reading .reading-guide select,
+.o5-reading .reading-guide button {
+  color: #25394c;
+  background: #f4f6f8;
+  border: 1px solid #e2e8ed;
+  padding: 0 10px;
+  height: 32px;
+  border-radius: 8px;
+  cursor: pointer;
+  font-size: 13px;
+}
+.o5-reading .reading-guide b {
+  margin-left: auto;
+}
+.reading-pick a {
+  color: #314759;
+  font-weight: 600;
+}
+.reading-pick a:hover {
+  text-decoration: underline;
+}
+@media (max-width: 490px) {
+  .o5-reading .reading-guide {
+    gap: 6px;
+  }
+  .o5-reading .reading-guide select {
+    max-width: 52vw;
+  }
+}

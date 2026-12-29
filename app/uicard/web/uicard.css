@@ -1,0 +1,2527 @@
+/* UI Card Demo。所有选择器以 [data-demo="uicard"] .uc-root 开头：只作用于本场景，
+   不碰 shell 里同名的 .placeholder / .scroll-body 等。
+   卡片统一是 480×480 的正方形，由页面整张等比缩放（scene.js 的 fitCard）。
+   字号只有 6 档，所有卡片共用；tone 控制语义色彩；非天气卡沿用已确认的渐变与通透材质。@keyframes 一律加 uc- 前缀。 */
+
+/* ---------- 布局：卡片区 + 底部的提示与工具设置 ---------- */
+[data-demo="uicard"] .stage {
+  display: flex;
+  flex-direction: column;
+}
+[data-demo="uicard"] .uc-root {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  flex: 1;
+  min-height: 0;
+}
+[data-demo="uicard"] .uc-root .uc-cards {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  overflow: hidden;
+}
+/* 卡片在槽里居中，按脚本算出的 --fit 等比缩放，不出滚动条 */
+[data-demo="uicard"] .uc-root .uc-card-slot {
+  flex: 1;
+  position: relative;
+  min-height: 0;
+  overflow: hidden;
+}
+[data-demo="uicard"] .uc-root .uc-card-box {
+  --uc-card: 480px;
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: var(--uc-card);
+  height: var(--uc-card);
+  transform: translate(-50%, -50%) scale(var(--fit, 1));
+  transform-origin: center;
+}
+/* 骨架屏：工具结果回来之前，卡片区中间放一张浅色占位卡（标题条 + 四行），下面一行字说明在做什么 */
+[data-demo="uicard"] .uc-root .uc-loading {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 28px;
+}
+[data-demo="uicard"] .uc-root .uc-skeleton {
+  box-sizing: border-box;
+  width: min(390px, 72%);
+  aspect-ratio: 390 / 305;
+  max-height: calc(100% - 60px);
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 26px 22px;
+  border-radius: 14px;
+  background: #f2f5fb;
+}
+[data-demo="uicard"] .uc-root .uc-skeleton i {
+  display: block;
+  flex: none;
+  height: 7px;
+  border-radius: 4px;
+  background: linear-gradient(90deg, #dfe6f3 0%, #ecf0f8 40%, #dfe6f3 80%) 0 0 / 300% 100%;
+  animation: uc-skeleton-shine 1.4s ease-in-out infinite;
+}
+[data-demo="uicard"] .uc-root .uc-sk-line.title {
+  width: 40%;
+  height: 10px;
+  margin-bottom: 8px;
+  border-radius: 5px;
+}
+[data-demo="uicard"] .uc-root .uc-loading-text {
+  margin: 0;
+  font-size: 14px;
+  color: #5c606b;
+}
+[data-demo="uicard"] .uc-root .w50 { width: 50%; }
+[data-demo="uicard"] .uc-root .w65 { width: 65%; }
+[data-demo="uicard"] .uc-root .w80 { width: 80%; }
+[data-demo="uicard"] .uc-root .w90 { width: 90%; }
+@keyframes uc-skeleton-shine {
+  from { background-position: 100% 0; }
+  to { background-position: 0 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-demo="uicard"] .uc-root .uc-skeleton i { animation: none; }
+}
+[data-demo="uicard"] .uc-root .uc-empty {
+  font-size: 12px;
+  color: #999;
+  line-height: 1.9;
+  padding: 12px 4px;
+}
+[data-demo="uicard"] .uc-root .uc-empty code,
+[data-demo="uicard"] .uc-root .uc-source code {
+  background: #f0f0eb;
+  padding: 1px 5px;
+  border-radius: 4px;
+  font-size: 11px;
+}
+[data-demo="uicard"] .uc-root .uc-strip {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-top: 18px;
+}
+[data-demo="uicard"] .uc-root .uc-strip:empty {
+  display: none;
+}
+[data-demo="uicard"] .uc-root .uc-strip-title {
+  font-size: 11px;
+  color: #999;
+  margin-right: 4px;
+}
+[data-demo="uicard"] .uc-root .uc-chip {
+  border: 1px solid #e1e1da;
+  border-radius: 12px;
+  background: #fafaf7;
+  color: #555;
+  font: inherit;
+  font-size: 11px;
+  padding: 3px 10px;
+  cursor: pointer;
+}
+[data-demo="uicard"] .uc-root .uc-chip.active {
+  border-color: #3949ab;
+  color: #3949ab;
+  background: #eef2ff;
+}
+
+[data-demo="uicard"] .uc-root .uc-foot {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+[data-demo="uicard"] .uc-root .uc-settings {
+  border: 1px solid #ecece5;
+  border-radius: 6px;
+  background: #fdfdfb;
+  padding: 6px 10px;
+  font-size: 11px;
+  color: #666;
+}
+[data-demo="uicard"] .uc-root .uc-settings summary {
+  cursor: pointer;
+  font-weight: 600;
+  color: #555;
+}
+[data-demo="uicard"] .uc-root .uc-field {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 6px;
+}
+[data-demo="uicard"] .uc-root .uc-field-label {
+  flex: 0 0 150px;
+}
+[data-demo="uicard"] .uc-root .uc-field input[type="number"] {
+  width: 72px;
+}
+[data-demo="uicard"] .uc-root .uc-field select,
+[data-demo="uicard"] .uc-root .uc-field input {
+  font: inherit;
+  font-size: 11px;
+  padding: 2px 4px;
+  border: 1px solid #e0e0da;
+  border-radius: 4px;
+}
+[data-demo="uicard"] .uc-root .uc-check {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex: 0 0 150px;
+}
+[data-demo="uicard"] .uc-root .uc-hint {
+  font-size: 10px;
+  color: #999;
+  margin-top: 4px;
+  line-height: 1.5;
+}
+[data-demo="uicard"] .uc-root .uc-notice:empty {
+  display: none;
+}
+[data-demo="uicard"] .uc-root .uc-warn {
+  font-size: 11px;
+  color: #9a6700;
+  background: #fff8e1;
+  border-radius: 6px;
+  padding: 5px 8px;
+  margin-bottom: 4px;
+}
+[data-demo="uicard"] .uc-root .uc-source {
+  font-size: 10px;
+  color: #999;
+}
+
+/* ---------- 卡片 ---------- */
+[data-demo="uicard"] .uc-root .card {
+  /* 字号只有这 6 档，所有卡片共用 */
+  --fs-display: 64px;
+  --fs-number: 28px;
+  --fs-title: 20px;
+  --fs-body: 15px;
+  --fs-caption: 13px;
+  --fs-label: 12px;
+  /* 文字多到放不下时由 card-view.js 的 fitCardText 逐级调小（最低 0.7），各处另有像素下限 */
+  --fs-scale: 1;
+  --ink: #1f2937;
+  --text: #495057;
+  --muted: #6c757d;
+  --line: #eef1f5;
+  --surface: #f6f7f9;
+  --accent: #3b82f6;
+  --tone-bg: #eef1f5;
+  --tone-fg: #4b5563;
+  position: relative;
+  width: 100%;
+  height: 100%;
+  padding: 28px;
+  border-radius: 24px;
+  background: #fff;
+  border: 1px solid #e9eef6;
+  box-shadow: 0 14px 34px rgb(15 23 42 / 6%);
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  overflow: hidden;
+  color: var(--ink);
+  font-size: var(--fs-body);
+  line-height: 1.5;
+}
+[data-demo="uicard"] .uc-root .card.tone-info {
+  --tone-bg: #e8f0fe;
+  --tone-fg: #2563eb;
+}
+[data-demo="uicard"] .uc-root .card.tone-success {
+  --tone-bg: #e4f5ea;
+  --tone-fg: #1a7f37;
+}
+[data-demo="uicard"] .uc-root .card.tone-warning {
+  --tone-bg: #fff3d6;
+  --tone-fg: #b7791f;
+}
+[data-demo="uicard"] .uc-root .card.tone-danger {
+  --tone-bg: #fde8e8;
+  --tone-fg: #cf222e;
+}
+[data-demo="uicard"] .uc-root .card.tone-brand {
+  --tone-bg: #ede8ff;
+  --tone-fg: #6d4aff;
+}
+[data-demo="uicard"] .uc-root .card svg {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+/* 只清左右；上下外边距交给 .card-body > * 控制居中，这里写 0 会把清单顶到上面 */
+[data-demo="uicard"] .uc-root .card ul {
+  list-style: none;
+  margin-inline: 0;
+  padding: 0;
+}
+[data-demo="uicard"] .uc-root .card p {
+  margin: 0;
+}
+
+/* 头部：图标 + 标题（太长就换行）+ 右侧小标签 */
+[data-demo="uicard"] .uc-root .card-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-shrink: 0;
+  min-height: 36px;
+}
+[data-demo="uicard"] .uc-root .card-icon {
+  width: 36px;
+  height: 36px;
+  flex-shrink: 0;
+  border-radius: 12px;
+  background: var(--tone-bg);
+  color: var(--tone-fg);
+  display: grid;
+  place-items: center;
+  font-size: 18px;
+  line-height: 1;
+}
+[data-demo="uicard"] .uc-root .card-icon svg {
+  width: 19px;
+  height: 19px;
+}
+[data-demo="uicard"] .uc-root .card-title {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  font-size: var(--fs-title);
+  font-weight: 600;
+  line-height: 1.3;
+  letter-spacing: -0.01em;
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+[data-demo="uicard"] .uc-root .pill {
+  flex-shrink: 0;
+  display: inline-block;
+  max-width: 100%;
+  font-size: var(--fs-label);
+  font-weight: 600;
+  line-height: 1;
+  padding: 7px 11px;
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--muted);
+  white-space: nowrap;
+  vertical-align: middle;
+}
+/* 标题右侧、清单行尾的小标签限宽，不挤掉标题；文字太长就在框里换行 */
+[data-demo="uicard"] .uc-root .card-head .pill,
+[data-demo="uicard"] .uc-root .row .pill {
+  white-space: normal;
+  overflow-wrap: anywhere;
+  line-height: 1.3;
+  border-radius: 12px;
+  text-align: center;
+}
+[data-demo="uicard"] .uc-root .card-head .pill {
+  max-width: 45%;
+}
+[data-demo="uicard"] .uc-root .pill.live::before {
+  content: "";
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  margin-right: 6px;
+  border-radius: 50%;
+  vertical-align: 1px;
+  background: #e5484d;
+  animation: uc-blink 1.4s ease-in-out infinite;
+}
+@keyframes uc-blink {
+  50% {
+    opacity: 0.25;
+  }
+}
+
+/* 主体：内容少 → 上下居中；内容多 → 先缩小字号，再不行就内部滚动、底部渐隐（见 fitCardText）。
+   居中用子元素的 auto 外边距实现：放不下时外边距归零、内容贴顶往下排，不会往上盖住标题。 */
+[data-demo="uicard"] .uc-root .card-body {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+[data-demo="uicard"] .uc-root .card-body > * {
+  margin-block: auto;
+}
+[data-demo="uicard"] .uc-root .card-body.scroll > *,
+[data-demo="uicard"] .uc-root .card-body.fit-scroll > *,
+[data-demo="uicard"] .uc-root .card-weather .card-body > *,
+[data-demo="uicard"] .uc-root .card-map .card-body > * {
+  margin-block: 0;
+}
+/* 行数少、不用滚动时放宽行距，别挤在一起（fitCardText 量过放得下才加 roomy） */
+[data-demo="uicard"] .uc-root .card-body.roomy .row {
+  padding: 20px 0;
+}
+[data-demo="uicard"] .uc-root .card-body.roomy .options {
+  gap: 16px;
+}
+[data-demo="uicard"] .uc-root .card-body.roomy .lines {
+  gap: 22px;
+}
+/* 单行文字（如数据卡的数值）：先缩字号保住一行，最小字号还放不下才允许换行 */
+[data-demo="uicard"] .uc-root .nowrap {
+  white-space: nowrap;
+}
+[data-demo="uicard"] .uc-root .card-body.wrap .nowrap {
+  white-space: normal;
+}
+[data-demo="uicard"] .uc-root .card-body.scroll,
+[data-demo="uicard"] .uc-root .card-body.fit-scroll {
+  overflow-y: auto;
+  scrollbar-width: none;
+}
+/* 渐隐由实际溢出和滚动位置控制，不添加会制造虚假溢出的底部留白。 */
+[data-demo="uicard"] .uc-root .card-body.fade-top {
+  --fade-top: 20px;
+}
+[data-demo="uicard"] .uc-root .card-body.fade-bottom {
+  --fade-bottom: 20px;
+}
+[data-demo="uicard"] .uc-root .card-body.fade-top,
+[data-demo="uicard"] .uc-root .card-body.fade-bottom {
+  -webkit-mask-image: linear-gradient(to bottom, transparent, #000 var(--fade-top, 0px), #000 calc(100% - var(--fade-bottom, 0px)), transparent);
+  mask-image: linear-gradient(to bottom, transparent, #000 var(--fade-top, 0px), #000 calc(100% - var(--fade-bottom, 0px)), transparent);
+}
+[data-demo="uicard"] .uc-root .card-body.scroll::-webkit-scrollbar,
+[data-demo="uicard"] .uc-root .card-body.fit-scroll::-webkit-scrollbar {
+  display: none;
+}
+/* 提示放在滚动主体外，避免被渐隐遮住；滚到底只隐去文字，保持布局稳定。 */
+[data-demo="uicard"] .uc-root .card-scroll-hint {
+  flex-shrink: 0;
+  margin-top: -8px;
+  color: var(--muted);
+  font-size: var(--fs-label);
+  line-height: 1.5;
+  text-align: center;
+}
+[data-demo="uicard"] .uc-root .card-scroll-hint[hidden] {
+  display: none;
+}
+[data-demo="uicard"] .uc-root .card-scroll-hint.is-at-end {
+  visibility: hidden;
+}
+[data-demo="uicard"] .uc-root .card-foot {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  font-size: var(--fs-caption);
+  color: var(--muted);
+  line-height: 1.5;
+}
+[data-demo="uicard"] .uc-root .card-foot svg {
+  width: 15px;
+  height: 15px;
+  flex-shrink: 0;
+}
+[data-demo="uicard"] .uc-root .foot-text {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+[data-demo="uicard"] .uc-root .card-raw {
+  margin: 0;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: var(--fs-label);
+  color: var(--text);
+  white-space: pre-wrap;
+  word-break: break-all;
+}
+
+/* Approved sixteen weather scenes; scoped to UI Card. Motion runs at the
+   reviewed 2x speed. CSS owns its lifecycle when cards are mounted/replaced. */
+
+[data-demo="uicard"] .uc-root .card-weather { container-type: inline-size; position: relative; aspect-ratio: 1; overflow: hidden; isolation: isolate; border-radius: 7%; background: linear-gradient(157deg, #216dc1 0%, #3c94dc 42%, #80c1ed 100%); box-shadow: 0 28px 65px -28px #285f9845, 0 4px 12px #2b5a8c0a; color: #fff; }
+[data-demo="uicard"] .uc-root .card-weather::after { content: ''; position: absolute; inset: 0; border-radius: inherit; border: 1px solid #ffffff38; pointer-events: none; z-index: 20; }
+[data-demo="uicard"] .uc-root .card-weather .scene { position: absolute; inset: 0; pointer-events: none; }
+[data-demo="uicard"] .uc-root .card-weather .atmosphere { position: absolute; inset: 0; background: radial-gradient(ellipse at 76% 26%, #bce2ff55, transparent 53%), radial-gradient(ellipse at 15% 100%, #eefbff26, transparent 65%); }
+[data-demo="uicard"] .uc-root .card-weather .sun-halo { position: absolute; width: 63%; aspect-ratio: 1; left: 39%; top: -1%; background: radial-gradient(circle, #fff4c166 0%, #ffe39b30 30%, #ffedc018 45%, transparent 68%); }
+[data-demo="uicard"] .uc-root .card-weather .sun { position: absolute; width: 23%; aspect-ratio: 1; left: 60%; top: 19%; border-radius: 50%; background: radial-gradient(circle at 36% 28%, #fff8d2, #ffe494 46%, #ffcf64 80%, #ffc45b); box-shadow: inset 0 1px 2px #fffce9cf, inset -3px -5px 10px #ffb93b26, 0 0 24px #ffdf8d44; }
+[data-demo="uicard"] .uc-root .card-weather .sun::after { content: ''; position: absolute; inset: -5%; border: 1px solid #fff3cf28; border-radius: 50%; }
+[data-demo="uicard"] .uc-root .card-weather .cloud { position: absolute; height: auto; user-select: none; will-change: transform; }
+[data-demo="uicard"] .uc-root .card-weather .cloud-far { width: 39%; left: -16%; top: 27%; opacity: .23; filter: blur(1px); }
+[data-demo="uicard"] .uc-root .card-weather .cloud-back { width: 43%; left: 67%; top: 34%; opacity: .56; filter: brightness(1.03); }
+[data-demo="uicard"] .uc-root .card-weather .cloud-main { width: 76%; left: 19%; top: 27%; filter: drop-shadow(0 14px 12px #306da31a); }
+[data-demo="uicard"] .uc-root .card-weather .cloud-front { width: 36%; left: 6%; top: 40%; filter: drop-shadow(0 9px 9px #306da31c); }
+[data-demo="uicard"] .uc-root .card-weather .horizon { position: absolute; inset: 58% 0 0; background: linear-gradient(0deg, #347cb522, transparent); }
+[data-demo="uicard"] .uc-root .card-weather .city { position: absolute; left: 7.5%; top: 7%; }
+[data-demo="uicard"] .uc-root .card-weather .city h2 { font-size: 5.4cqw; font-weight: 550; letter-spacing: .02em; margin: 0 0 1.3cqw; }
+[data-demo="uicard"] .uc-root .card-weather .city p { display: flex; align-items: center; gap: 1.2cqw; font-size: 2.7cqw; margin: 0; color: #ffffffc9; }
+[data-demo="uicard"] .uc-root .card-weather .dot { width: .6cqw; height: .6cqw; border-radius: 50%; background: currentColor; opacity: .7; }
+[data-demo="uicard"] .uc-root .card-weather .temperature { position: absolute; top: 61%; left: 7.2%; }
+[data-demo="uicard"] .uc-root .card-weather .number { display: block; font-size: 15cqw; font-weight: 300; line-height: .98; letter-spacing: -.065em; font-variant-numeric: tabular-nums; }
+[data-demo="uicard"] .uc-root .card-weather .number span { font-size: .7em; vertical-align: top; display: inline-block; margin: .03em 0 0 .02em; }
+[data-demo="uicard"] .uc-root .card-weather .temperature-range { display: flex; align-items: baseline; gap: 3.5cqw; }
+[data-demo="uicard"] .uc-root .card-weather .temperature-range .number { font-size: 13.5cqw; }
+[data-demo="uicard"] .uc-root .card-weather .temperature-range .low .number { font-size: 10.5cqw; color: #ffffffc9; }
+[data-demo="uicard"] .uc-root .card-weather .period { display: block; margin-top: 1.2cqw; font-size: 2.4cqw; color: #ffffffe0; letter-spacing: .08em; }
+[data-demo="uicard"] .uc-root .card-weather .range-separator { font-size: 6cqw; font-weight: 200; color: #ffffff70; align-self: flex-start; padding-top: 4.4cqw; }
+[data-demo="uicard"] .uc-root .card-weather .details { position: absolute; left: 6%; right: 6%; bottom: 5.5%; height: 14%; margin: 0; display: grid; grid-template-columns: 1fr 1fr; align-items: center; border-radius: 4cqw; background: linear-gradient(120deg, #edf8ff24, #e5f7ff10); box-shadow: inset 0 1px 0 #ffffff30; border: 1px solid #ffffff2d; backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px); }
+[data-demo="uicard"] .uc-root .card-weather .metric { display: flex; align-items: center; gap: 2.5cqw; padding-left: 5cqw; }
+[data-demo="uicard"] .uc-root .card-weather .metric + .metric { border-left: 1px solid #ffffff32; }
+[data-demo="uicard"] .uc-root .card-weather .metric svg { width: 5.3cqw; height: 5.3cqw; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; opacity: .85; }
+[data-demo="uicard"] .uc-root .card-weather .metric dt { font-size: 2.2cqw; color: #ffffffbd; margin-bottom: .6cqw; }
+[data-demo="uicard"] .uc-root .card-weather .metric dd { margin: 0; font-size: 3.4cqw; font-weight: 500; letter-spacing: -.02em; }
+[data-demo="uicard"] .uc-root .card-weather .metric dd small { font-size: .7em; font-weight: 400; margin-left: .15em; }
+[data-demo="uicard"] .uc-root .card-weather .scene { overflow: hidden; }
+[data-demo="uicard"] .uc-root .card-weather .scene-art { stroke: none; position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+[data-demo="uicard"] .uc-root .card-weather .sun-halo { opacity: .85; }
+[data-demo="uicard"] .uc-root .card-weather[data-kind="sunny"] { background: linear-gradient(152deg, #2175c1, #409bd7 47%, #8fcfe9); }
+[data-demo="uicard"] .uc-root .card-weather[data-kind="sunny"] .atmosphere { background: radial-gradient(ellipse at 72% 25%, #ffeac42b, transparent 55%), radial-gradient(ellipse at 5% 100%, #d3f5ff30, transparent 65%); }
+[data-demo="uicard"] .uc-root .card-weather .solar-bloom { position: absolute; width: 92%; aspect-ratio: 1; left: 20%; top: -12%; background: radial-gradient(circle, #fff1b745 0%, #ffe4a424 24%, #ffe8b00d 48%, transparent 68%); }
+[data-demo="uicard"] .uc-root .card-weather .solar-airlight { position: absolute; inset: 0; background: linear-gradient(127deg, transparent 40%, #fff5d10b 45%, transparent 51%, #fff5d110 56%, transparent 65%); mask-image: linear-gradient(transparent 26%, #000 43%, transparent 72%); }
+[data-demo="uicard"] .uc-root .card-weather .solar-rays { transform-box: view-box; transform-origin: 66% 34%; }
+[data-demo="uicard"] .uc-root .card-weather .cirrus { filter: drop-shadow(0 .4px .6px #c6efff18); }
+[data-demo="uicard"] .uc-root .card-weather .sky-wisp { position: absolute; border-radius: 50%; height: 4%; width: 74%; background: linear-gradient(90deg, transparent, #f2f9ff24, transparent); filter: blur(8px); transform: rotate(-12deg); left: 30%; top: 53%; }
+[data-demo="uicard"] .uc-root .card-weather .sky-wisp.second { left: -18%; top: 46%; width: 60%; opacity: .45; }
+[data-demo="uicard"] .uc-root .card-weather[data-kind="clear"] { background: linear-gradient(155deg, #172544 0%, #2b4174 55%, #5b6b99); }
+[data-demo="uicard"] .uc-root .card-weather[data-kind="clear"] .atmosphere { background: radial-gradient(ellipse at 70% 31%, #adbef726, transparent 55%), radial-gradient(ellipse at 0 100%, #666ec024, transparent 65%); }
+[data-demo="uicard"] .uc-root .card-weather[data-kind="overcast"] { background: linear-gradient(150deg, #667c92, #91a7ba 58%, #bccbd5); }
+[data-demo="uicard"] .uc-root .card-weather[data-kind="overcast"] .cloud-main { width: 84%; left: 16%; top: 22%; filter: brightness(.94) saturate(.5) drop-shadow(0 12px 13px #354f6c22); }
+[data-demo="uicard"] .uc-root .card-weather[data-kind="overcast"] .cloud-back { width: 70%; left: -20%; top: 19%; opacity: .55; filter: brightness(.88) saturate(.4); }
+[data-demo="uicard"] .uc-root .card-weather[data-kind="overcast"] .cloud-front { width: 45%; left: -8%; top: 38%; filter: brightness(1.02) saturate(.45); }
+[data-demo="uicard"] .uc-root .card-weather[data-kind="light-rain"] { background: linear-gradient(152deg, #477f9f, #6ea7bf 60%, #a3cbd7); }
+[data-demo="uicard"] .uc-root .card-weather[data-kind="rain"] { background: linear-gradient(152deg, #3e607e, #608ca7 60%, #8fb7ca); }
+[data-demo="uicard"] .uc-root .card-weather[data-kind="heavy-rain"] { background: linear-gradient(152deg, #34495e, #4e6c85 60%, #7196ae); }
+[data-demo="uicard"] .uc-root .card-weather[data-kind="showers"] { background: linear-gradient(152deg, #297eb9, #5ca8cf 60%, #8ec9df); }
+[data-demo="uicard"] .uc-root .card-weather.wet .cloud-main, [data-demo="uicard"] .uc-root .card-weather.snowy .cloud-main { width: 73%; left: 21%; top: 18%; }
+[data-demo="uicard"] .uc-root .card-weather.wet .cloud-front, [data-demo="uicard"] .uc-root .card-weather.snowy .cloud-front { width: 35%; left: 9%; top: 32%; }
+[data-demo="uicard"] .uc-root .card-weather.wet .cloud-back, [data-demo="uicard"] .uc-root .card-weather.snowy .cloud-back { width: 54%; left: 70%; top: 19%; opacity: .3; }
+[data-demo="uicard"] .uc-root .card-weather.wet .cloud-far, [data-demo="uicard"] .uc-root .card-weather.snowy .cloud-far { width: 40%; left: -22%; top: 24%; opacity: .2; }
+[data-demo="uicard"] .uc-root .card-weather[data-kind="rain"] .cloud-main { filter: brightness(.84) saturate(.45) drop-shadow(0 11px 14px #20374d26); }
+[data-demo="uicard"] .uc-root .card-weather[data-kind="rain"] .cloud-front { filter: brightness(.94) saturate(.55); }
+[data-demo="uicard"] .uc-root .card-weather[data-kind="heavy-rain"] .cloud-main { width: 84%; left: 13%; top: 14%; filter: brightness(.67) saturate(.32) drop-shadow(0 12px 13px #19304640); }
+[data-demo="uicard"] .uc-root .card-weather[data-kind="heavy-rain"] .cloud-front { filter: brightness(.8) saturate(.35); }
+[data-demo="uicard"] .uc-root .card-weather[data-kind="heavy-rain"] .cloud-back { width: 67%; left: 53%; top: 15%; opacity: .4; filter: brightness(.65) saturate(.3); }
+[data-demo="uicard"] .uc-root .card-weather[data-kind="showers"] .sun { top: 17%; left: 60%; width: 22%; }
+[data-demo="uicard"] .uc-root .card-weather[data-kind="showers"] .sun-halo { top: -3%; }
+[data-demo="uicard"] .uc-root .card-weather[data-kind="thunder"] { background: linear-gradient(150deg, #2c2d4a, #4e5275 57%, #7c87a4); }
+[data-demo="uicard"] .uc-root .card-weather[data-kind="thunder"] .cloud-main { width: 80%; top: 16%; left: 18%; filter: brightness(.62) saturate(.6) drop-shadow(0 10px 15px #1c193c44); }
+[data-demo="uicard"] .uc-root .card-weather[data-kind="thunder"] .cloud-front { filter: brightness(.82) saturate(.55); }
+[data-demo="uicard"] .uc-root .card-weather[data-kind="thunder"] .cloud-back { filter: brightness(.65) saturate(.7); opacity: .4; }
+[data-demo="uicard"] .uc-root .card-weather .storm-light { position: absolute; inset: 22% 0 35% 24%; background: radial-gradient(ellipse, #f9e0bd22, transparent 65%); }
+[data-demo="uicard"] .uc-root .card-weather .lightning-layer { z-index: 2; filter: drop-shadow(0 0 2px #f5d69c77); }
+[data-demo="uicard"] .uc-root .card-weather[data-kind="snow"] { background: linear-gradient(150deg, #617f9b, #8cabbe 57%, #b8d4df); }
+[data-demo="uicard"] .uc-root .card-weather[data-kind="heavy-snow"] { background: linear-gradient(150deg, #697c96, #95abc1 55%, #c5d8e5); }
+[data-demo="uicard"] .uc-root .card-weather[data-kind="sleet"] { background: linear-gradient(150deg, #4d748a, #7a9db3 57%, #aac4d0); }
+[data-demo="uicard"] .uc-root .card-weather[data-kind="heavy-snow"] .cloud-main { width: 82%; left: 15%; top: 16%; filter: saturate(.55) brightness(.96); }
+[data-demo="uicard"] .uc-root .card-weather[data-kind="heavy-snow"] .cloud-back { width: 65%; left: 60%; top: 16%; opacity: .42; }
+[data-demo="uicard"] .uc-root .card-weather[data-kind="sleet"] .cloud-main { filter: brightness(.9) saturate(.5); }
+[data-demo="uicard"] .uc-root .card-weather[data-kind="fog"] { background: linear-gradient(150deg, #788f9c, #a1b6bf 57%, #c8d6d9); }
+[data-demo="uicard"] .uc-root .card-weather[data-kind="haze"] { background: linear-gradient(150deg, #928b7f, #b6aa95 57%, #d6c8ad); }
+[data-demo="uicard"] .uc-root .card-weather[data-kind="wind"] { background: linear-gradient(150deg, #467d92, #71a5b5 57%, #a6cbd1); }
+[data-demo="uicard"] .uc-root .card-weather[data-kind="sand"] { background: linear-gradient(150deg, #94755d, #b69470 55%, #d5b996); }
+[data-demo="uicard"] .uc-root .card-weather[data-kind="fog"] .cloud-main { width: 93%; top: 22%; left: 13%; opacity: .36; filter: saturate(.2) blur(2px); }
+[data-demo="uicard"] .uc-root .card-weather[data-kind="fog"] .cloud-back { width: 75%; left: -22%; top: 26%; opacity: .18; filter: saturate(.2) blur(3px); }
+[data-demo="uicard"] .uc-root .card-weather .mist { position: absolute; width: 120%; left: -10%; top: 37%; height: 10%; border-radius: 50%; background: linear-gradient(180deg, #f3f6f655, #e5edf21a 70%, transparent); filter: blur(6px); transform: rotate(-4deg); }
+[data-demo="uicard"] .uc-root .card-weather .mist.m2 { top: 48%; left: -25%; width: 138%; height: 7%; opacity: .65; transform: rotate(3deg); }
+[data-demo="uicard"] .uc-root .card-weather .mist.m3 { top: 55%; left: 8%; opacity: .45; height: 5%; transform: rotate(-3deg); }
+[data-demo="uicard"] .uc-root .card-weather[data-kind="haze"] .sun { width: 22%; top: 24%; left: 62%; background: radial-gradient(circle at 40% 35%, #f1dcab, #e5c185); box-shadow: 0 0 34px #e5c99755; opacity: .65; filter: blur(.7px); }
+[data-demo="uicard"] .uc-root .card-weather[data-kind="haze"] .sun-halo { opacity: .35; }
+[data-demo="uicard"] .uc-root .card-weather[data-kind="haze"] .mist { background: linear-gradient(180deg, #e5d5bc55, #d7c8ae18, transparent); filter: blur(10px); height: 14%; top: 37%; }
+[data-demo="uicard"] .uc-root .card-weather[data-kind="haze"] .mist.m2 { top: 48%; height: 10%; }
+[data-demo="uicard"] .uc-root .card-weather[data-kind="haze"] .mist.m3 { top: 57%; height: 7%; }
+[data-demo="uicard"] .uc-root .card-weather[data-kind="wind"] .cloud-main { width: 57%; top: 20%; left: 50%; opacity: .8; }
+[data-demo="uicard"] .uc-root .card-weather[data-kind="wind"] .cloud-front { width: 33%; top: 26%; left: -8%; opacity: .45; }
+[data-demo="uicard"] .uc-root .card-weather .dust-glow { position: absolute; inset: 0; background: radial-gradient(ellipse at 90% 30%, #efc69544, transparent 60%); }
+[data-demo="uicard"] .uc-root .card-weather .scene .dust-band { position: absolute; width: 135%; height: 20%; left: -14%; top: 28%; border-radius: 50%; transform: rotate(-8deg); background: linear-gradient(180deg, transparent, #e2bd8c50 40%, #9e765422 85%, transparent); filter: blur(5px); }
+[data-demo="uicard"] .uc-root .card-weather .scene .dust-band.back { top: 43%; left: -27%; opacity: .55; height: 16%; transform: rotate(6deg); }
+[data-demo="uicard"] .uc-root .card-weather[data-kind="sand"] .horizon { background: linear-gradient(0deg, #9c775524, transparent); }
+[data-demo="uicard"] .uc-root .card-weather .precipitation { position: absolute; inset: 0; }
+[data-demo="uicard"] .uc-root .card-weather .raindrop { position: absolute; width: .55%; height: 4%; border-radius: 50px; background: linear-gradient(180deg, #d5edff05, #d8f0ffcc); transform: rotate(18deg); }
+[data-demo="uicard"] .uc-root .card-weather .raindrop.far { width: .3%; opacity: .38; }
+[data-demo="uicard"] .uc-root .card-weather .snow-dot { position: absolute; border-radius: 50%; background: radial-gradient(circle at 35% 25%, #fff, #e6f1fa); box-shadow: 0 0 4px #f4faff40; width: 1%; aspect-ratio: 1; }
+[data-demo="uicard"] .uc-root .card-weather .snow-dot.far { opacity: .4; width: .5%; filter: blur(.3px); }
+[data-demo="uicard"] .uc-root .card-weather .snow-crystal { position: absolute; width: 3.1%; height: 3.1%; color: #f3fbff; opacity: .9; }
+[data-demo="uicard"] .uc-root .card-weather .particle { position: absolute; width: .7%; aspect-ratio: 1; border-radius: 50%; background: #ffe2b2; opacity: .45; }
+[data-demo="uicard"] .uc-root .card-weather .temperature, [data-demo="uicard"] .uc-root .card-weather .city, [data-demo="uicard"] .uc-root .card-weather .details { z-index: 3; }
+[data-demo="uicard"] .uc-root .card-weather .period { color: #fff; }
+[data-demo="uicard"] .uc-root .card-weather .cloud { will-change: auto; }
+
+[data-demo="uicard"] .uc-root .card-weather {
+  display: block; padding: 0; border: 0; gap: 0; line-height: normal;
+  font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+[data-demo="uicard"] .uc-root .card-weather .city { right: 7.5%; }
+[data-demo="uicard"] .uc-root .card-weather .city h2 { overflow-wrap: anywhere; }
+[data-demo="uicard"] .uc-root .card-weather .city p { flex-wrap: wrap; overflow-wrap: anywhere; }
+[data-demo="uicard"] .uc-root .card-weather .metric { min-width: 0; padding-right: 2cqw; }
+[data-demo="uicard"] .uc-root .card-weather .metric > div { min-width: 0; }
+[data-demo="uicard"] .uc-root .card-weather .metric svg { flex-shrink: 0; }
+[data-demo="uicard"] .uc-root .card-weather .metric dd { overflow-wrap: anywhere; font-size: 3.1cqw; }
+[data-demo="uicard"] .uc-root .card-weather .details.single { grid-template-columns: 1fr; }
+[data-demo="uicard"] .uc-root .card-weather .temperature-range .number { font-size: 13.5cqw; }
+[data-demo="uicard"] .uc-root .card-weather .temperature-range .low .number { font-size: 10.5cqw; }
+
+[data-demo="uicard"] .uc-root .card-weather .cloud-main { animation: uc-wx-cloud-main 14s ease-in-out infinite; }
+@keyframes uc-wx-cloud-main { 0%,100% { transform:translate(-3%,0); } 50% { transform:translate(3%,-1%); } }
+
+[data-demo="uicard"] .uc-root .card-weather .cloud-front, [data-demo="uicard"] .uc-root .card-weather .cloud-back { animation: uc-wx-cloud-side 18.5s ease-in-out infinite; }
+@keyframes uc-wx-cloud-side { 0%,100% { transform:translate(4%,0); } 50% { transform:translate(-4%,-1%); } }
+
+[data-demo="uicard"] .uc-root .card-weather .sun-halo, [data-demo="uicard"] .uc-root .card-weather .storm-light { animation: uc-wx-halo 11s ease-in-out infinite; }
+@keyframes uc-wx-halo { 0%,100% { opacity:.55; } 50% { opacity:.95; } }
+
+[data-demo="uicard"] .uc-root .card-weather .solar-bloom, [data-demo="uicard"] .uc-root .card-weather .solar-corona { animation: uc-wx-solar-glow 9s ease-in-out infinite; }
+@keyframes uc-wx-solar-glow { 0%,100% { opacity:.65; } 50% { opacity:1; } }
+
+[data-demo="uicard"] .uc-root .card-weather .cirrus-front { animation: uc-wx-cirrus-front 13s ease-in-out infinite; }
+@keyframes uc-wx-cirrus-front { 0%,100% { translate:-3px 0; } 50% { translate:4px -1px; } }
+
+[data-demo="uicard"] .uc-root .card-weather .cirrus-back { animation: uc-wx-cirrus-back 17s ease-in-out infinite; }
+@keyframes uc-wx-cirrus-back { 0%,100% { translate:3px 0; } 50% { translate:-4px 1px; } }
+
+[data-demo="uicard"] .uc-root .card-weather .stars { animation: uc-wx-stars 4.5s ease-in-out infinite; }
+@keyframes uc-wx-stars { 0%,100% { opacity:.65; } 50% { opacity:1; } }
+
+[data-demo="uicard"] .uc-root .card-weather .bolt { animation: uc-wx-bolt 4.25s ease-in-out infinite; }
+@keyframes uc-wx-bolt { 0%,100% { filter:brightness(.96); } 50% { filter:brightness(1.12); } }
+
+[data-demo="uicard"] .uc-root .card-weather .mist, [data-demo="uicard"] .uc-root .card-weather .dust-band { animation: uc-wx-mist 11s ease-in-out infinite; }
+@keyframes uc-wx-mist { 0%,100% { translate:-3% 0; } 50% { translate:3% 0; } }
+
+[data-demo="uicard"] .uc-root .card-weather .wind-ribbons { animation: uc-wx-ribbons 4s ease-in-out infinite; }
+@keyframes uc-wx-ribbons { 0%,100% { translate:-2px 0;opacity:.7; } 50% { translate:2px 0;opacity:1; } }
+
+[data-demo="uicard"] .uc-root .card-weather .leaves { animation: uc-wx-leaves 5.5s ease-in-out infinite; }
+@keyframes uc-wx-leaves { 0%,100% { translate:-1px 1px; } 50% { translate:2px -1px; } }
+
+[data-demo="uicard"] .uc-root .card-weather .solar-rays { animation: uc-wx-rays 60s linear infinite; }
+@keyframes uc-wx-rays { to { transform: rotate(360deg); } }
+[data-demo="uicard"] .uc-root .card-weather .particle { animation: uc-wx-particle 2.75s linear infinite; }
+[data-demo="uicard"] .uc-root .card-weather .particle:nth-of-type(3n) { animation-delay: -.9s; }
+[data-demo="uicard"] .uc-root .card-weather .particle:nth-of-type(3n + 1) { animation-delay: -1.8s; }
+@keyframes uc-wx-particle { 0% { translate:-8px 2px; opacity:0; } 30% { opacity:.45; } 70% { opacity:.3; } 100% { translate:16px -3px; opacity:0; } }
+[data-demo="uicard"] .uc-root .card-weather [data-fall] { animation: uc-wx-fall var(--fall-duration) var(--fall-delay) linear infinite; }
+@keyframes uc-wx-fall { 0% { translate:0 0; opacity:var(--fall-opacity); } 72% { opacity:var(--fall-opacity); } 100% { translate:var(--fall-x) var(--fall-y); opacity:0; } }
+@media (prefers-reduced-motion: reduce) {
+  [data-demo="uicard"] .uc-root .card-weather *,
+  [data-demo="uicard"] .uc-root .card-weather *::after { animation-play-state: paused !important; }
+}
+
+/* ---------- 比分 ---------- */
+[data-demo="uicard"] .uc-root .score {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: 12px;
+}
+[data-demo="uicard"] .uc-root .team {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  min-width: 0;
+}
+[data-demo="uicard"] .uc-root .team-badge {
+  width: 60px;
+  height: 60px;
+  border-radius: 50%;
+  background: var(--surface);
+  display: grid;
+  place-items: center;
+  font-size: var(--fs-title);
+  font-weight: 600;
+  line-height: 1;
+  color: var(--text);
+}
+[data-demo="uicard"] .uc-root .team-badge.flag {
+  font-family: 'Apple Color Emoji', 'Noto Color Emoji', 'Segoe UI Emoji', sans-serif;
+  font-size: 34px;
+  font-weight: 400;
+}
+[data-demo="uicard"] .uc-root .team.lead .team-badge {
+  background: var(--tone-bg);
+  color: var(--tone-fg);
+}
+[data-demo="uicard"] .uc-root .team-name {
+  max-width: 100%;
+  font-size: var(--fs-body);
+  font-weight: 500;
+  color: var(--text);
+  line-height: 1.4;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+[data-demo="uicard"] .uc-root .team-score {
+  font-size: var(--fs-display);
+  font-weight: 600;
+  line-height: 1;
+  height: 64px;
+  letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink);
+  max-width: 100%;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+[data-demo="uicard"] .uc-root .team.trail .team-score {
+  color: var(--muted);
+}
+[data-demo="uicard"] .uc-root .team-side {
+  font-size: var(--fs-label);
+  font-weight: 600;
+  color: var(--muted);
+  letter-spacing: 0.08em;
+  line-height: 1;
+}
+[data-demo="uicard"] .uc-root .score-vs {
+  width: 1px;
+  height: 96px;
+  background: var(--line);
+}
+
+/* ---------- 数据 ---------- */
+[data-demo="uicard"] .uc-root .stats {
+  display: grid;
+  gap: 12px;
+}
+[data-demo="uicard"] .uc-root .stats.cols-1 {
+  grid-template-columns: 1fr;
+}
+[data-demo="uicard"] .uc-root .stats.cols-2 {
+  grid-template-columns: 1fr 1fr;
+}
+[data-demo="uicard"] .uc-root .stats.cols-3 {
+  grid-template-columns: repeat(3, 1fr);
+}
+[data-demo="uicard"] .uc-root .stat {
+  background: var(--surface);
+  border-radius: 16px;
+  padding: 18px 18px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+[data-demo="uicard"] .uc-root .stat-label {
+  font-size: max(11px, calc(var(--fs-caption) * var(--fs-scale)));
+  color: var(--muted);
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+[data-demo="uicard"] .uc-root .stat-value {
+  font-size: max(14px, calc(var(--fs-number) * var(--fs-scale)));
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink);
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+[data-demo="uicard"] .uc-root .stats.cols-1 .stat {
+  align-items: center;
+  text-align: center;
+  padding: 36px 20px;
+  gap: 12px;
+}
+[data-demo="uicard"] .uc-root .stats.cols-1 .stat-value {
+  font-size: max(22px, calc(var(--fs-display) * var(--fs-scale)));
+}
+/* 整句说明不用数字的大字号，按标题大小自然换行 */
+[data-demo="uicard"] .uc-root .stats .stat-value.long {
+  font-size: max(14px, calc(var(--fs-title) * var(--fs-scale)));
+  font-weight: 500;
+  line-height: 1.45;
+  letter-spacing: 0;
+}
+
+/* ---------- 清单 / 地图地点（共用行样式） ---------- */
+[data-demo="uicard"] .uc-root .row {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 13px 0;
+  border-bottom: 1px solid var(--line);
+}
+[data-demo="uicard"] .uc-root .row:last-child {
+  border-bottom: 0;
+}
+[data-demo="uicard"] .uc-root .row-index,
+[data-demo="uicard"] .uc-root .row-pin {
+  width: 28px;
+  height: 28px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  font-size: var(--fs-label);
+  font-weight: 600;
+  line-height: 1;
+  display: grid;
+  place-items: center;
+  font-variant-numeric: tabular-nums;
+}
+[data-demo="uicard"] .uc-root .row-index {
+  background: var(--surface);
+  color: var(--muted);
+}
+[data-demo="uicard"] .uc-root .row-pin {
+  background: var(--accent);
+  color: #fff;
+  font-weight: 700;
+}
+[data-demo="uicard"] .uc-root .row-main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+/* 清单、选项、地点的文字太长就换行，不截断 */
+[data-demo="uicard"] .uc-root .row-title {
+  font-size: var(--fs-body);
+  font-weight: 500;
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+[data-demo="uicard"] .uc-root .row-sub {
+  font-size: var(--fs-caption);
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+[data-demo="uicard"] .uc-root .row .pill {
+  max-width: 40%;
+  font-weight: 500;
+  font-size: var(--fs-caption);
+  padding: 6px 10px;
+}
+
+/* ---------- 选择 ---------- */
+[data-demo="uicard"] .uc-root .options {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+[data-demo="uicard"] .uc-root .option {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 14px 16px;
+  border-radius: 16px;
+  border: 1px solid var(--line);
+  background: #fff;
+}
+[data-demo="uicard"] .uc-root .radio {
+  width: 22px;
+  height: 22px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  border: 2px solid #cfd6e2;
+  display: grid;
+  place-items: center;
+  color: #fff;
+}
+[data-demo="uicard"] .uc-root .radio svg {
+  width: 13px;
+  height: 13px;
+  stroke-width: 3;
+}
+[data-demo="uicard"] .uc-root .option .row-main {
+  gap: 2px;
+}
+[data-demo="uicard"] .uc-root .option.selected {
+  border-color: var(--accent);
+  background: #f1f6ff;
+  box-shadow: 0 0 0 3px rgb(59 130 246 / 10%);
+}
+[data-demo="uicard"] .uc-root .option.selected .radio {
+  border-color: var(--accent);
+  background: var(--accent);
+}
+[data-demo="uicard"] .uc-root .option.selected .row-title {
+  color: var(--accent);
+}
+
+/* ---------- 自定义 ---------- */
+[data-demo="uicard"] .uc-root .icon-emoji {
+  font-size: 18px;
+  line-height: 1;
+}
+[data-demo="uicard"] .uc-root .lines {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+[data-demo="uicard"] .uc-root .lines li {
+  position: relative;
+  padding-left: 20px;
+  font-size: max(13px, calc(var(--fs-body) * var(--fs-scale)));
+  line-height: 1.6;
+  color: var(--text);
+  overflow-wrap: anywhere;
+}
+[data-demo="uicard"] .uc-root .lines li::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 9px;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--tone-fg);
+  opacity: 0.75;
+}
+[data-demo="uicard"] .uc-root .lines.single li {
+  padding-left: 0;
+  font-size: max(15px, calc(var(--fs-title) * var(--fs-scale)));
+  font-weight: 500;
+  color: var(--ink);
+  text-align: center;
+  line-height: 1.5;
+}
+[data-demo="uicard"] .uc-root .lines.single li::before {
+  display: none;
+}
+
+/* ---------- 提示 ---------- */
+[data-demo="uicard"] .uc-root .hint {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 16px;
+  padding: 0 12px;
+}
+[data-demo="uicard"] .uc-root .hint-icon {
+  width: 76px;
+  height: 76px;
+  border-radius: 50%;
+  background: var(--tone-bg);
+  color: var(--tone-fg);
+  display: grid;
+  place-items: center;
+  margin-bottom: 6px;
+}
+[data-demo="uicard"] .uc-root .hint-icon svg {
+  width: 34px;
+  height: 34px;
+  stroke-width: 2.2;
+}
+[data-demo="uicard"] .uc-root .hint .card-title {
+  flex: none;
+  display: block;
+  -webkit-line-clamp: unset;
+  font-size: max(15px, calc(var(--fs-title) * var(--fs-scale)));
+  overflow-wrap: anywhere;
+}
+[data-demo="uicard"] .uc-root .hint p {
+  font-size: max(13px, calc(var(--fs-body) * var(--fs-scale)));
+  line-height: 1.7;
+  color: var(--text);
+  overflow-wrap: anywhere;
+}
+
+/* ---------- 表情 ---------- */
+[data-demo="uicard"] .uc-root .emoji {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 18px;
+}
+[data-demo="uicard"] .uc-root .emoji-glyph {
+  position: relative;
+  isolation: isolate;
+  width: 190px;
+  height: 190px;
+  max-width: 100%;
+  font-size: 120px;
+  line-height: 190px;
+  text-align: center;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+[data-demo="uicard"] .uc-root .emoji-glyph::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  z-index: -1;
+  background: radial-gradient(circle, var(--tone-bg) 0%, transparent 70%);
+  animation: uc-breathe 3.6s ease-in-out infinite;
+}
+[data-demo="uicard"] .uc-root .card.card-emoji.tone-neutral {
+  --tone-bg: #deecfa;
+}
+[data-demo="uicard"] .uc-root .emoji p {
+  font-size: max(13px, calc(var(--fs-body) * var(--fs-scale)));
+  font-weight: 500;
+  color: var(--ink);
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+
+/* ---------- 动画 ---------- */
+[data-demo="uicard"] .uc-root .anim {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 22px;
+}
+[data-demo="uicard"] .uc-root .anim p {
+  font-size: max(13px, calc(var(--fs-body) * var(--fs-scale)));
+  font-weight: 500;
+  color: var(--ink);
+  max-width: 100%;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+[data-demo="uicard"] .uc-root .anim-stage {
+  width: 150px;
+  height: 150px;
+  display: grid;
+  place-items: center;
+  position: relative;
+}
+[data-demo="uicard"] .uc-root .pulse-ring {
+  position: absolute;
+  width: 150px;
+  height: 150px;
+  border-radius: 50%;
+  border: 2px solid var(--accent);
+  opacity: 0;
+  animation: uc-ring 2.4s ease-out infinite;
+}
+[data-demo="uicard"] .uc-root .pulse-ring:nth-child(2) {
+  animation-delay: 0.8s;
+}
+[data-demo="uicard"] .uc-root .pulse-ring:nth-child(3) {
+  animation-delay: 1.6s;
+}
+[data-demo="uicard"] .uc-root .pulse-core {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: var(--accent);
+  box-shadow: 0 0 0 10px rgb(59 130 246 / 15%);
+}
+@keyframes uc-ring {
+  0% {
+    transform: scale(0.25);
+    opacity: 0.9;
+  }
+  100% {
+    transform: scale(1);
+    opacity: 0;
+  }
+}
+[data-demo="uicard"] .uc-root .wave {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  height: 80px;
+}
+[data-demo="uicard"] .uc-root .wave span {
+  width: 10px;
+  height: 24px;
+  border-radius: 5px;
+  background: var(--accent);
+  animation: uc-wave 1.1s ease-in-out infinite;
+}
+[data-demo="uicard"] .uc-root .wave span:nth-child(2) {
+  animation-delay: 0.1s;
+}
+[data-demo="uicard"] .uc-root .wave span:nth-child(3) {
+  animation-delay: 0.2s;
+}
+[data-demo="uicard"] .uc-root .wave span:nth-child(4) {
+  animation-delay: 0.3s;
+}
+[data-demo="uicard"] .uc-root .wave span:nth-child(5) {
+  animation-delay: 0.4s;
+}
+@keyframes uc-wave {
+  50% {
+    height: 72px;
+  }
+}
+[data-demo="uicard"] .uc-root .spinner {
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  border: 5px solid var(--line);
+  border-top-color: var(--accent);
+  animation: uc-spin 0.9s linear infinite;
+}
+[data-demo="uicard"] .uc-root .success {
+  width: 96px;
+  height: 96px;
+  border-radius: 50%;
+  background: #1a7f37;
+  color: #fff;
+  display: grid;
+  place-items: center;
+  box-shadow: 0 0 0 14px rgb(26 127 55 / 12%);
+  animation: uc-pop 0.5s cubic-bezier(0.2, 1.4, 0.4, 1) both;
+}
+[data-demo="uicard"] .uc-root .success svg {
+  width: 48px;
+  height: 48px;
+  stroke-width: 3;
+}
+@keyframes uc-pop {
+  from {
+    transform: scale(0.3);
+    opacity: 0;
+  }
+}
+[data-demo="uicard"] .uc-root .dots {
+  display: flex;
+  gap: 12px;
+}
+[data-demo="uicard"] .uc-root .dots span {
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: var(--accent);
+  animation: uc-bounce 1.2s ease-in-out infinite;
+}
+[data-demo="uicard"] .uc-root .dots span:nth-child(2) {
+  animation-delay: 0.15s;
+}
+[data-demo="uicard"] .uc-root .dots span:nth-child(3) {
+  animation-delay: 0.3s;
+}
+@keyframes uc-bounce {
+  0%,
+  80%,
+  100% {
+    transform: translateY(0);
+    opacity: 0.45;
+  }
+  40% {
+    transform: translateY(-14px);
+    opacity: 1;
+  }
+}
+
+/* ---------- 地图 ---------- */
+[data-demo="uicard"] .uc-root .map-frame {
+  display: block;
+  flex-shrink: 0;
+  width: 100%;
+  height: 184px;
+  margin: -4px 0 -4px;
+  border: 0;
+  border-radius: 16px;
+  background: #e9eee6;
+}
+[data-demo="uicard"] .uc-root .map-empty {
+  display: grid;
+  place-items: center;
+  font-size: var(--fs-caption);
+  color: var(--muted);
+  border: 1px dashed #dfe3ea;
+}
+[data-demo="uicard"] .uc-root .routes {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  flex-shrink: 0;
+  margin-bottom: -10px;
+}
+[data-demo="uicard"] .uc-root .routes .pill {
+  font-size: var(--fs-caption);
+  font-weight: 500;
+  padding: 8px 12px;
+}
+[data-demo="uicard"] .uc-root .routes .pill.main {
+  background: var(--ink);
+  color: #fff;
+}
+
+@keyframes uc-breathe { 50% { transform: scale(1.12); opacity: .7; } }
+@keyframes uc-spin { to { transform: rotate(360deg); } }
+
+/* ---------- Approved card surfaces; unified light-blue palette ---------- */
+[data-demo="uicard"] .uc-root .card:not(.card-weather) {
+  --ink: #263f55;
+  --text: #4d6579;
+  --muted: #6c8193;
+  --line: #ffffff88;
+  --surface: #ffffff60;
+  --accent: #477fc0;
+  --tone-bg: #deecfa;
+  --tone-fg: #3c77ad;
+  border-radius: 34px;
+  border: 1px solid #ffffffb0;
+  background:
+    radial-gradient(ellipse at 88% 0%, #fff9 0%, transparent 62%),
+    linear-gradient(145deg, #dbeaf7, #edf4fa 57%, #cddfec);
+  box-shadow:
+    0 24px 58px -28px #2b55764a,
+    inset 0 1px 0 #fff9;
+  padding: 32px;
+  gap: 22px;
+  isolation: isolate;
+  line-height: 1.55;
+}
+[data-demo="uicard"] .uc-root .card:where(:not(.card-weather))::before {
+  content: "";
+  position: absolute;
+  width: 350px;
+  height: 350px;
+  right: -150px;
+  top: -180px;
+  border-radius: 50%;
+  border: 1px solid #ffffff70;
+  box-shadow:
+    0 0 0 34px #ffffff15,
+    0 0 0 68px #ffffff0c;
+  z-index: -1;
+  pointer-events: none;
+}
+[data-demo="uicard"] .uc-root :where(.card:not(.card-weather)) .card-head {
+  gap: 12px;
+  align-items: center;
+  min-width: 0;
+}
+[data-demo="uicard"] .uc-root :where(.card:not(.card-weather)) .card-icon {
+  width: 40px;
+  height: 40px;
+  border-radius: 14px;
+  background: linear-gradient(145deg, #fff9, #ffffff38);
+  border: 1px solid #ffffffa0;
+  box-shadow:
+    0 4px 12px #4266810a,
+    inset 0 1px #fffc;
+  color: var(--accent);
+}
+[data-demo="uicard"] .uc-root :where(.card:not(.card-weather)) .card-title {
+  font-size: 21px;
+  line-height: 1.42;
+  font-weight: 550;
+  letter-spacing: -0.03em;
+  white-space: pre-wrap;
+}
+[data-demo="uicard"] .uc-root :where(.card:not(.card-weather)) .pill {
+  background: #ffffff6e;
+  border: 1px solid #ffffff98;
+  color: var(--text);
+  font-weight: 500;
+  font-size: 11px;
+  padding: 7px 10px;
+  min-width: 0;
+}
+[data-demo="uicard"]
+  .uc-root
+  :where(.card:not(.card-weather))
+  .card-head
+  .pill {
+  max-width: 35%;
+}
+[data-demo="uicard"] .uc-root :where(.card:not(.card-weather)) .card-body {
+  min-width: 0;
+}
+[data-demo="uicard"] .uc-root :where(.card:not(.card-weather)) .card-body > * {
+  flex-shrink: 0;
+  max-width: 100%;
+  min-width: 0;
+}
+[data-demo="uicard"]
+  .uc-root
+  :where(.card:not(.card-weather))
+  .card-scroll-hint {
+  font-size: 11px;
+  letter-spacing: 0.04em;
+  color: var(--muted);
+}
+[data-demo="uicard"] .uc-root :where(.card:not(.card-weather)) .hint {
+  gap: 20px;
+  padding: 16px 8px;
+}
+[data-demo="uicard"] .uc-root :where(.card:not(.card-weather)) .hint-icon {
+  position: relative;
+  width: 108px;
+  height: 108px;
+  border-radius: 32px;
+  background: linear-gradient(145deg, #ffffffd9, #ffffff45);
+  border: 1px solid #fff9;
+  box-shadow:
+    0 14px 28px -16px #4176a255,
+    inset 0 2px 2px #fff;
+  transform: rotate(-5deg);
+  margin-bottom: 12px;
+  flex-shrink: 0;
+}
+[data-demo="uicard"] .uc-root :where(.card:not(.card-weather)) .hint-icon svg {
+  width: 44px;
+  height: 44px;
+  transform: rotate(5deg);
+  stroke-width: 1.6;
+}
+[data-demo="uicard"] .uc-root :where(.card:not(.card-weather)) .hint p {
+  white-space: pre-wrap;
+  line-height: 1.9;
+  color: var(--text);
+}
+[data-demo="uicard"]
+  .uc-root
+  :where(.card:not(.card-weather))
+  .hint
+  .card-title {
+  font-size: max(17px, calc(27px * var(--fs-scale)));
+  font-weight: 550;
+}
+[data-demo="uicard"] .uc-root :where(.card:not(.card-weather)) .emoji {
+  gap: 30px;
+  padding-block: 12px;
+}
+[data-demo="uicard"] .uc-root :where(.card:not(.card-weather)) .emoji-glyph {
+  overflow: visible;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  width: 220px;
+  min-height: 220px;
+  height: auto;
+  font-size: 112px;
+  line-height: 1.9;
+  filter: drop-shadow(0 14px 14px #548bb126);
+  animation: uc-card-float 3.2s ease-in-out infinite;
+}
+[data-demo="uicard"]
+  .uc-root
+  :where(.card:not(.card-weather))
+  .emoji-glyph::before {
+  inset: 0;
+  border: 1px solid #fff9;
+  box-shadow:
+    inset 0 1px #fff,
+    0 14px 28px #527c9f20;
+  background: linear-gradient(145deg, #ffffff85, #ffffff18);
+  animation: none;
+}
+[data-demo="uicard"] .uc-root :where(.card:not(.card-weather)) .emoji p {
+  font-size: max(15px, calc(22px * var(--fs-scale)));
+  font-weight: 500;
+  line-height: 1.7;
+  padding-inline: 12px;
+}
+[data-demo="uicard"] .uc-root :where(.card:not(.card-weather)) .anim-stage {
+  width: 210px;
+  height: 210px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 28%, #ffffffa0, #ffffffa0 75%);
+  border: 1px solid #ffffff8c;
+  box-shadow:
+    inset 0 2px #fff9,
+    0 18px 32px -18px #4a7d9f38;
+}
+[data-demo="uicard"] .uc-root :where(.card:not(.card-weather)) .anim {
+  padding-block: 10px;
+  gap: 34px;
+}
+[data-demo="uicard"] .uc-root :where(.card:not(.card-weather)) .anim p {
+  font-size: max(15px, calc(20px * var(--fs-scale)));
+  font-weight: 500;
+  line-height: 1.8;
+}
+[data-demo="uicard"] .uc-root :where(.card:not(.card-weather)) .pulse-core {
+  background: radial-gradient(circle at 32% 25%, #e4f3ff, #8eb6da 70%);
+  box-shadow:
+    0 0 0 10px #fff4,
+    0 8px 20px #5188b533;
+  width: 40px;
+  height: 40px;
+}
+[data-demo="uicard"] .uc-root :where(.card:not(.card-weather)) .pulse-ring {
+  border: 1px solid #8bb4dc;
+  animation-duration: 1.8s;
+}
+[data-demo="uicard"] .uc-root :where(.card:not(.card-weather)) .wave span {
+  background: linear-gradient(#b6d7f1, #78a6cf);
+  box-shadow: inset 0 1px #fff9;
+}
+[data-demo="uicard"] .uc-root :where(.card:not(.card-weather)) .success {
+  background: linear-gradient(145deg, #96c2e2, #5f94c0);
+  box-shadow:
+    0 0 0 14px #fff4,
+    inset 0 1px #fffa;
+}
+[data-demo="uicard"] .uc-root .card-score:where(:not(.card-weather)) {
+  border-color: #ffffffb0;
+}
+[data-demo="uicard"] .uc-root .card-score:where(:not(.card-weather))::before {
+  width: 540px;
+  height: 540px;
+  top: 100px;
+  right: -36px;
+  border-color: #ffffff0d;
+  box-shadow:
+    0 0 0 48px #ffffff05,
+    0 0 0 96px #ffffff03;
+}
+[data-demo="uicard"] .uc-root .card-score:where(:not(.card-weather)) .card-icon,
+[data-demo="uicard"] .uc-root .card-score:where(:not(.card-weather)) .pill {
+  background: #ffffff70;
+  border-color: #ffffffa0;
+  color: #4d6579;
+}
+[data-demo="uicard"] .uc-root :where(.card:not(.card-weather)) .score {
+  grid-template-columns: minmax(0, 1fr) 1px minmax(0, 1fr);
+  gap: 22px;
+  padding-block: 16px;
+}
+[data-demo="uicard"] .uc-root :where(.card:not(.card-weather)) .team {
+  gap: 18px;
+}
+[data-demo="uicard"] .uc-root :where(.card:not(.card-weather)) .team-badge {
+  width: 74px;
+  height: 74px;
+  background: linear-gradient(145deg, #ffffffa0, #ffffff40);
+  border: 1px solid #ffffff90;
+  box-shadow:
+    inset 0 1px #ffffff90,
+    0 10px 20px #4c779b18;
+  color: #497cad;
+  border-radius: 24px;
+}
+[data-demo="uicard"]
+  .uc-root
+  :where(.card:not(.card-weather))
+  .team.lead
+  .team-badge {
+  background: linear-gradient(145deg, #e8f6ffaf, #ffffff60);
+  color: var(--accent);
+}
+[data-demo="uicard"] .uc-root :where(.card:not(.card-weather)) .team-name {
+  font-size: 15px;
+  line-height: 1.6;
+}
+[data-demo="uicard"] .uc-root :where(.card:not(.card-weather)) .team-score {
+  height: auto;
+  min-height: 76px;
+  font-size: 76px;
+  font-weight: 300;
+  letter-spacing: -0.07em;
+  white-space: normal;
+  overflow: visible;
+  overflow-wrap: anywhere;
+  line-height: 1.1;
+}
+[data-demo="uicard"]
+  .uc-root
+  :where(.card:not(.card-weather))
+  .team.trail
+  .team-score {
+  color: #7896ae;
+}
+[data-demo="uicard"] .uc-root :where(.card:not(.card-weather)) .card-foot {
+  background: #ffffff50;
+  border: 1px solid #ffffffa0;
+  border-radius: 16px;
+  padding: 13px 15px;
+  align-items: flex-start;
+  line-height: 1.7;
+  min-width: 0;
+}
+[data-demo="uicard"] .uc-root :where(.card:not(.card-weather)) .card-foot svg {
+  flex-shrink: 0;
+  margin-top: 3px;
+}
+[data-demo="uicard"] .uc-root :where(.card:not(.card-weather)) .stats {
+  gap: 12px;
+}
+[data-demo="uicard"] .uc-root :where(.card:not(.card-weather)) .stats.cols-3 {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+[data-demo="uicard"] .uc-root :where(.card:not(.card-weather)) .stats.cols-2 {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+[data-demo="uicard"] .uc-root :where(.card:not(.card-weather)) .stat {
+  border-radius: 23px;
+  background: linear-gradient(140deg, #ffffffa6, #ffffff3d);
+  border: 1px solid #ffffffa6;
+  box-shadow:
+    inset 0 1px #fff9,
+    0 5px 14px #56799505;
+  padding: 23px 18px;
+  gap: 11px;
+}
+[data-demo="uicard"] .uc-root :where(.card:not(.card-weather)) .stat-value {
+  font-size: max(17px, calc(32px * var(--fs-scale)));
+  font-weight: 450;
+  letter-spacing: -0.04em;
+}
+[data-demo="uicard"]
+  .uc-root
+  :where(.card:not(.card-weather))
+  .stat-value.long {
+  font-size: max(14px, calc(18px * var(--fs-scale)));
+  line-height: 1.7;
+}
+[data-demo="uicard"] .uc-root :where(.card:not(.card-weather)) .stat-label {
+  font-size: 12px;
+  line-height: 1.65;
+}
+[data-demo="uicard"] .uc-root :where(.card:not(.card-weather)) .rows {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+[data-demo="uicard"] .uc-root :where(.card:not(.card-weather)) .row,
+[data-demo="uicard"]
+  .uc-root
+  :where(.card:not(.card-weather))
+  .card-body.roomy
+  .row {
+  border: 1px solid #ffffff9c;
+  background: linear-gradient(120deg, #ffffff88, #ffffff35);
+  border-radius: 20px;
+  padding: 18px 15px;
+  gap: 12px;
+  align-items: flex-start;
+}
+[data-demo="uicard"] .uc-root :where(.card:not(.card-weather)) .row-index {
+  width: 29px;
+  height: 29px;
+  background: #ffffff73;
+  border: 1px solid #ffffffa0;
+  color: #6b8b9f;
+  border-radius: 10px;
+  font-size: 11px;
+  box-shadow: 0 3px 8px #577a8d09;
+}
+[data-demo="uicard"] .uc-root :where(.card:not(.card-weather)) .row-title {
+  font-size: 15px;
+  font-weight: 500;
+  line-height: 1.65;
+}
+[data-demo="uicard"] .uc-root :where(.card:not(.card-weather)) .row-sub {
+  font-size: 12px;
+  line-height: 1.7;
+  margin-top: 4px;
+}
+[data-demo="uicard"] .uc-root :where(.card:not(.card-weather)) .row .pill {
+  max-width: 28%;
+  padding: 5px 8px;
+  font-size: 10px;
+  line-height: 1.6;
+  flex-shrink: 1;
+}
+[data-demo="uicard"] .uc-root :where(.card:not(.card-weather)) .option {
+  padding: 19px 18px;
+  border-radius: 22px;
+  border: 1px solid #ffffffa8;
+  background: linear-gradient(120deg, #ffffff88, #ffffff30);
+  align-items: flex-start;
+  box-shadow: inset 0 1px #fff8;
+}
+[data-demo="uicard"]
+  .uc-root
+  :where(.card:not(.card-weather))
+  .option.selected {
+  background: linear-gradient(120deg, #eff7ffed, #dcebf9ae);
+  border-color: #93b7db;
+  box-shadow:
+    inset 0 1px #fffd,
+    0 6px 14px -10px #42678f80;
+}
+[data-demo="uicard"] .uc-root :where(.card:not(.card-weather)) .radio {
+  margin-top: 3px;
+  border-width: 1.5px;
+  border-color: #a7bbce;
+}
+[data-demo="uicard"]
+  .uc-root
+  :where(.card:not(.card-weather))
+  .option.selected
+  .radio {
+  background: linear-gradient(145deg, #729bca, #4a76ab);
+  border-color: #7196bf;
+  box-shadow: 0 2px 5px #456b9920;
+}
+[data-demo="uicard"] .uc-root :where(.card:not(.card-weather)) .lines {
+  padding: 23px !important;
+  background: linear-gradient(145deg, #ffffff99, #ffffff3b);
+  border: 1px solid #ffffffa0;
+  border-radius: 23px;
+  box-shadow: inset 0 1px #fff9;
+  gap: 22px;
+}
+[data-demo="uicard"] .uc-root :where(.card:not(.card-weather)) .lines li {
+  font-size: max(14px, calc(16px * var(--fs-scale)));
+  line-height: 1.9;
+  padding-left: 17px;
+}
+[data-demo="uicard"]
+  .uc-root
+  :where(.card:not(.card-weather))
+  .lines
+  li::before {
+  width: 5px;
+  height: 5px;
+  top: 13px;
+  opacity: 0.65;
+}
+[data-demo="uicard"] .uc-root :where(.card:not(.card-weather)) .map-frame {
+  height: 184px;
+  min-height: 184px;
+  border-radius: 22px;
+  border: 1px solid #ffffffc0;
+  box-shadow:
+    inset 0 1px #fff9,
+    0 9px 18px -12px #3c729e30;
+  overflow: hidden;
+  background: #e4eef7;
+}
+[data-demo="uicard"] .uc-root :where(.card:not(.card-weather)) .map-frame svg {
+  width: 100%;
+  height: 100%;
+  stroke: none;
+  fill: none;
+}
+[data-demo="uicard"] .uc-root :where(.card:not(.card-weather)) .row-pin {
+  width: 27px;
+  height: 27px;
+  border-radius: 10px;
+  background: linear-gradient(145deg, #80a9cd, #5588b7);
+  box-shadow: inset 0 1px #fff5;
+  font-size: 11px;
+}
+[data-demo="uicard"] .uc-root .card-map:where(:not(.card-weather)) .rows {
+  gap: 8px;
+}
+[data-demo="uicard"] .uc-root .card-map:where(:not(.card-weather)) .row {
+  padding: 12px;
+}
+/* Extreme headers / footers become part of the same scroll area, never clipped. */
+[data-demo="uicard"]
+  .uc-root
+  .card.extended:where(:not(.card-weather))
+  .card-body
+  > .card-head {
+  margin-bottom: 24px;
+  align-items: flex-start;
+}
+[data-demo="uicard"]
+  .uc-root
+  .card.extended:where(:not(.card-weather))
+  .card-body
+  > .card-foot {
+  margin-top: 24px;
+}
+[data-demo="uicard"]
+  .uc-root
+  .card.extended:where(:not(.card-weather))
+  .card-body
+  > .map-frame {
+  margin-block: 20px;
+}
+[data-demo="uicard"]
+  .uc-root
+  :where(.card:not(.card-weather))
+  .fallback-fields {
+  font-size: 13px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  line-height: 1.8;
+  background: #ffffff60;
+  border-radius: 16px;
+  padding: 16px;
+  margin-top: 16px !important;
+}
+@keyframes uc-card-float {
+  50% {
+    transform: translateY(-7px) rotate(2deg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-demo="uicard"] .uc-root :where(.card:not(.card-weather)) *,
+  [data-demo="uicard"] .uc-root :where(.card:not(.card-weather)) *::before {
+    animation: none !important;
+  }
+}
+[data-demo="uicard"] .uc-root :where(.card:not(.card-weather)) .score {
+  align-items: start;
+}
+[data-demo="uicard"] .uc-root :where(.card:not(.card-weather)) .team-badge {
+  order: 0;
+}
+[data-demo="uicard"] .uc-root :where(.card:not(.card-weather)) .team-score {
+  order: 1;
+}
+[data-demo="uicard"] .uc-root :where(.card:not(.card-weather)) .team-name {
+  order: 2;
+}
+[data-demo="uicard"] .uc-root :where(.card:not(.card-weather)) .team-side {
+  order: 3;
+}
+[data-demo="uicard"]
+  .uc-root
+  :where(.card:not(.card-weather))
+  .stats.narrative-stats {
+  grid-template-columns: minmax(0, 1fr);
+}
+[data-demo="uicard"]
+  .uc-root
+  :where(.card:not(.card-weather))
+  .stats.narrative-stats
+  .stat-value {
+  font-size: 15px;
+  line-height: 1.8;
+  font-weight: 450;
+  letter-spacing: 0;
+}
+
+[data-demo="uicard"] .uc-root .card:where(:not(.card-weather)) {
+  font-family:
+    -apple-system, BlinkMacSystemFont, "SF Pro Display", "PingFang SC",
+    "Microsoft YaHei", sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+[data-demo="uicard"] .uc-root :where(.card:not(.card-weather)) .emoji-glyph,
+[data-demo="uicard"] .uc-root :where(.card:not(.card-weather)) .icon-emoji {
+  font-family:
+    "Apple Color Emoji", "Noto Color Emoji", "Segoe UI Emoji", sans-serif;
+}
+[data-demo="uicard"]
+  .uc-root
+  :where(.card:not(.card-weather))
+  .pill.live::before {
+  background: var(--accent);
+}
+
+/* List fills sparse layouts and tightens up to five entries before scrolling.
+   Map cards reserve more room for endpoint/place details at the same font size. */
+[data-demo="uicard"] .uc-root .card[data-row-density] {
+  --row-gap: 6px;
+  --row-padding: 6px;
+}
+[data-demo="uicard"] .uc-root .card[data-row-density="comfortable"] {
+  --row-gap: 14px;
+  --row-padding: 18px;
+}
+[data-demo="uicard"] .uc-root .card[data-row-density="tight"] {
+  --row-gap: 4px;
+  --row-padding: 2px;
+}
+[data-demo="uicard"] .uc-root .card[data-row-density] .rows {
+  gap: var(--row-gap);
+  margin-block: 0;
+}
+[data-demo="uicard"] .uc-root .card[data-row-density] .row {
+  min-height: var(--row-min-height, auto);
+  padding: var(--row-padding) 12px;
+  align-items: center;
+  border-radius: 16px;
+}
+[data-demo="uicard"] .uc-root .card[data-row-density] .row-main {
+  gap: 2px;
+}
+[data-demo="uicard"] .uc-root .card[data-row-density] .row-title {
+  line-height: 1.45;
+}
+[data-demo="uicard"] .uc-root .card[data-row-density] .row-sub {
+  margin-top: 0;
+  line-height: 1.5;
+}
+[data-demo="uicard"] .uc-root :is(.card-list, .card-map) .card-body.rows-fill > .rows {
+  flex: 1 0 auto;
+}
+[data-demo="uicard"] .uc-root :is(.card-list, .card-map) .card-body.rows-fill .row {
+  flex: 1 0 auto;
+}
+[data-demo="uicard"] .uc-root .card.card-map {
+  padding: 24px;
+  gap: 12px;
+}
+[data-demo="uicard"] .uc-root .card-map .map-frame {
+  height: var(--route-map-height, 156px);
+  min-height: 156px;
+  margin: 0;
+}
+[data-demo="uicard"] .uc-root .card-map .routes {
+  gap: 6px;
+  margin: 0;
+}
+[data-demo="uicard"] .uc-root .card-map .routes .pill {
+  padding: 4px 9px;
+}
+
+/* Route endpoints keep a comfortable minimum and grow with wrapped content. */
+[data-demo="uicard"] .uc-root .card-map:has(> .routes)[data-row-density] .row {
+  min-height: 55px;
+}
+
+/* ---------- 左右排版的宽卡（电脑版）：760×440，左边彩色主信息 / 地图，右边要点列表 ---------- */
+[data-demo="uicard"] .uc-root .uc-card-box.wide {
+  width: 760px;
+  height: 440px;
+}
+[data-demo="uicard"] .uc-root .card.wide-card {
+  flex-direction: row;
+  gap: 22px;
+  padding: 14px;
+  border-radius: 26px;
+  background: #fff;
+  border: 1px solid #edf0f5;
+  box-shadow: 0 16px 40px rgb(15 23 42 / 7%);
+}
+/* 左边彩色区 */
+[data-demo="uicard"] .uc-root .wide-card .wc-lead {
+  position: relative;
+  flex: 0 0 44%;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  padding: 24px 26px;
+  border-radius: 18px;
+  overflow: hidden;
+  color: #fff;
+  background: linear-gradient(150deg, #7c5cf6 0%, #5b3fe3 100%);
+}
+[data-demo="uicard"] .uc-root .wide-card .wc-lead-choice { background: linear-gradient(150deg, #2a9d8f 0%, #17675f 100%); }
+[data-demo="uicard"] .uc-root .wide-card .wc-lead-stat { background: linear-gradient(150deg, #5b86f7 0%, #3456d8 100%); }
+[data-demo="uicard"] .uc-root .wide-card .wc-lead-custom { background: linear-gradient(150deg, #f29b55 0%, #e0632f 100%); }
+[data-demo="uicard"] .uc-root .wide-card .wc-lead-weather { background: linear-gradient(165deg, #5bb2f5 0%, #2f7fe0 70%, #2a6fd0 100%); }
+[data-demo="uicard"] .uc-root .wide-card .wc-lead-map {
+  padding: 0;
+  background: #e9eef6;
+  color: var(--ink);
+}
+[data-demo="uicard"] .uc-root .wide-card .wc-kind {
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  opacity: 0.85;
+}
+[data-demo="uicard"] .uc-root .wide-card .wc-title {
+  margin: auto 0 8px;
+  font-size: 28px;
+  font-weight: 700;
+  line-height: 1.3;
+  color: #fff;
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  word-break: break-word;
+}
+[data-demo="uicard"] .uc-root .wide-card .wc-lead > .wc-sub {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.5;
+  opacity: 0.85;
+  color: #fff;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+[data-demo="uicard"] .uc-root .wide-card .wc-count {
+  margin-top: auto;
+  align-self: flex-end;
+  font-size: 56px;
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: 0.02em;
+  font-variant-numeric: tabular-nums;
+}
+[data-demo="uicard"] .uc-root .wide-card .wc-title + .wc-count,
+[data-demo="uicard"] .uc-root .wide-card .wc-sub + .wc-count {
+  margin-top: 18px;
+}
+[data-demo="uicard"] .uc-root .wide-card .wc-emoji {
+  position: absolute;
+  top: 18px;
+  right: 22px;
+  font-size: 40px;
+  line-height: 1;
+}
+/* 天气：左边大号气温 + 右下角天气图标 */
+[data-demo="uicard"] .uc-root .wide-card .wc-lead-weather .wc-kind {
+  font-size: 18px;
+  font-weight: 700;
+  opacity: 1;
+  letter-spacing: 0;
+}
+[data-demo="uicard"] .uc-root .wide-card .wc-lead-weather .wc-sub {
+  margin-top: 4px;
+}
+[data-demo="uicard"] .uc-root .wide-card .wc-temp {
+  margin-top: auto;
+  font-size: 84px;
+  font-weight: 700;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+[data-demo="uicard"] .uc-root .wide-card .wc-temp span {
+  font-size: 0.6em;
+  vertical-align: top;
+}
+[data-demo="uicard"] .uc-root .wide-card .wc-weather-glyph {
+  position: absolute;
+  right: 18px;
+  bottom: 16px;
+  font-size: 84px;
+  line-height: 1;
+  filter: drop-shadow(0 8px 14px rgb(0 0 0 / 18%));
+}
+/* 地图：铺满左边，标题浮在左上角 */
+[data-demo="uicard"] .uc-root .wide-card .wc-lead-map .map-frame {
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  margin: 0;
+  border: 0;
+  border-radius: 18px;
+  box-shadow: none;
+}
+[data-demo="uicard"] .uc-root .wide-card .wc-lead-map .map-empty {
+  display: grid;
+  place-items: center;
+  color: var(--muted);
+  font-size: 13px;
+}
+[data-demo="uicard"] .uc-root .wide-card .wc-map-title {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  max-width: calc(100% - 24px);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 8px 12px;
+  border-radius: 12px;
+  background: rgb(255 255 255 / 92%);
+  box-shadow: 0 4px 14px rgb(15 23 42 / 10%);
+  pointer-events: none;
+}
+[data-demo="uicard"] .uc-root .wide-card .wc-map-title strong {
+  font-size: 16px;
+  color: var(--ink);
+}
+[data-demo="uicard"] .uc-root .wide-card .wc-map-title span {
+  font-size: 11px;
+  color: var(--muted);
+}
+/* 右边：小标题 + 列表 */
+[data-demo="uicard"] .uc-root .wide-card .wc-main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  padding: 12px 10px 6px 0;
+}
+[data-demo="uicard"] .uc-root .wide-card .wc-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid #eef1f5;
+}
+[data-demo="uicard"] .uc-root .wide-card .wc-head h3 {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--ink);
+}
+[data-demo="uicard"] .uc-root .wide-card .wc-head .pill {
+  padding: 5px 10px;
+  background: #f2f4f8;
+}
+[data-demo="uicard"] .uc-root .wide-card .wc-routes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding-top: 10px;
+}
+[data-demo="uicard"] .uc-root .wide-card .card-body {
+  margin-top: 4px;
+}
+[data-demo="uicard"] .uc-root .wide-card .card-body > * {
+  margin-block: 0;
+}
+[data-demo="uicard"] .uc-root .wide-card .wc-rows {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+[data-demo="uicard"] .uc-root .wide-card .wc-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  padding: 14px 2px;
+  border-bottom: 1px solid #f0f2f6;
+}
+[data-demo="uicard"] .uc-root .wide-card .wc-row:last-child {
+  border-bottom: 0;
+}
+[data-demo="uicard"] .uc-root .wide-card .wc-index {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: #efeafe;
+  color: #5b3fe3;
+  font-size: 12px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+[data-demo="uicard"] .uc-root .wide-choice .wc-index { background: #e3f4f1; color: #17675f; }
+[data-demo="uicard"] .uc-root .wide-custom .wc-index { background: #fdeee3; color: #c2541f; }
+[data-demo="uicard"] .uc-root .wide-map .wc-index { background: #3b6ff5; color: #fff; }
+[data-demo="uicard"] .uc-root .wide-card .wc-index svg {
+  width: 16px;
+  height: 16px;
+  stroke: currentColor;
+  stroke-width: 2.5;
+  fill: none;
+}
+[data-demo="uicard"] .uc-root .wide-choice .wc-row.selected .wc-index {
+  background: #17675f;
+  color: #fff;
+}
+[data-demo="uicard"] .uc-root .wide-choice .wc-row.selected .wc-row-title {
+  color: #17675f;
+}
+[data-demo="uicard"] .uc-root .wide-card .wc-row-main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+[data-demo="uicard"] .uc-root .wide-card .wc-row-title {
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.45;
+  color: var(--ink);
+  word-break: break-word;
+}
+[data-demo="uicard"] .uc-root .wide-card .wc-row-sub {
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--muted);
+  word-break: break-word;
+}
+[data-demo="uicard"] .uc-root .wide-card .wc-distance {
+  flex: none;
+  padding-top: 4px;
+  font-size: 12px;
+  font-weight: 600;
+  color: #3b6ff5;
+  white-space: nowrap;
+}
+/* 数据 / 天气：浅色一格一格的指标 */
+[data-demo="uicard"] .uc-root .wide-card .wc-tiles {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  padding-top: 10px;
+}
+[data-demo="uicard"] .uc-root .wide-card .wc-tile {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+  padding: 14px 16px;
+  border-radius: 14px;
+  background: #eef4ff;
+}
+[data-demo="uicard"] .uc-root .wide-weather .wc-tiles {
+  grid-template-columns: minmax(0, 1fr);
+}
+[data-demo="uicard"] .uc-root .wide-card .wc-tile-label {
+  font-size: 12px;
+  color: var(--muted);
+}
+[data-demo="uicard"] .uc-root .wide-card .wc-tile-value {
+  font-size: 22px;
+  font-weight: 700;
+  line-height: 1.25;
+  color: #2a5bd7;
+  word-break: break-word;
+}
+
+/* ---------- 宽卡第二版（设计稿细节）：标题上移、说明文案、右侧方角序号、天气插画 ---------- */
+[data-demo="uicard"] .uc-root .wide-card .wc-lead {
+  flex-basis: 51%;
+  padding: 28px 30px;
+  background: linear-gradient(135deg, #4a3bd6 0%, #7b65f5 100%);
+}
+[data-demo="uicard"] .uc-root .wide-card .wc-lead-choice { background: linear-gradient(135deg, #17675f 0%, #2fa595 100%); }
+[data-demo="uicard"] .uc-root .wide-card .wc-lead-stat { background: linear-gradient(135deg, #2f52cf 0%, #6a92f8 100%); }
+[data-demo="uicard"] .uc-root .wide-card .wc-lead-custom { background: linear-gradient(135deg, #d9582a 0%, #f3a565 100%); }
+[data-demo="uicard"] .uc-root .wide-card .wc-lead-weather { background: linear-gradient(135deg, #1f63b5 0%, #4d9ad8 50%, #6dbdec 100%); }
+[data-demo="uicard"] .uc-root .wide-card .wc-lead-map { padding: 0; background: #e9eef6; }
+/* 标题和说明放在上半部（不再压到底部），计数留在右下角 */
+[data-demo="uicard"] .uc-root .wide-card .wc-title {
+  margin: 58px 0 0;
+  font-size: 30px;
+}
+[data-demo="uicard"] .uc-root .wide-card .wc-title + .wc-sub {
+  margin-top: 20px;
+  font-size: 15px;
+  opacity: 0.9;
+}
+[data-demo="uicard"] .uc-root .wide-card .wc-title + .wc-count,
+[data-demo="uicard"] .uc-root .wide-card .wc-sub + .wc-count {
+  margin-top: auto;
+}
+[data-demo="uicard"] .uc-root .wide-card .wc-count {
+  font-size: 72px;
+  margin-right: 6px;
+}
+/* 右侧：标题 + 灰色计数（不加底色），方角浅色序号，分隔线从文字左边开始 */
+[data-demo="uicard"] .uc-root .wide-card .wc-main {
+  padding: 30px 18px 10px 4px;
+}
+[data-demo="uicard"] .uc-root .wide-card .wc-head {
+  border-bottom: 0;
+  padding-bottom: 8px;
+}
+[data-demo="uicard"] .uc-root .wide-card .wc-head h3 {
+  font-size: 18px;
+}
+[data-demo="uicard"] .uc-root .wide-card .wc-head-count {
+  font-size: 13px;
+  color: var(--muted);
+  white-space: nowrap;
+}
+[data-demo="uicard"] .uc-root .wide-card .wc-row {
+  gap: 16px;
+  padding: 16px 0 0;
+  border-bottom: 0;
+}
+[data-demo="uicard"] .uc-root .wide-card .wc-row-main {
+  padding-bottom: 18px;
+  border-bottom: 1px solid #eceff5;
+}
+[data-demo="uicard"] .uc-root .wide-card .wc-row:last-child .wc-row-main {
+  border-bottom: 0;
+}
+[data-demo="uicard"] .uc-root .wide-card .wc-index {
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+}
+[data-demo="uicard"] .uc-root .wide-map .wc-index {
+  border-radius: 50%;
+}
+[data-demo="uicard"] .uc-root .wide-card .wc-row-title {
+  font-size: 16px;
+  font-weight: 700;
+}
+[data-demo="uicard"] .uc-root .wide-card .wc-row-sub {
+  font-size: 14px;
+}
+
+/* 天气：城市、日期 · 天气，气温上移，下面一句说明；右下角太阳 / 云插画 */
+[data-demo="uicard"] .uc-root .wide-weather .wc-city {
+  font-size: 22px;
+  font-weight: 700;
+}
+[data-demo="uicard"] .uc-root .wide-weather .wc-lead > .wc-sub {
+  margin-top: 10px;
+  font-size: 14px;
+  opacity: 0.92;
+}
+[data-demo="uicard"] .uc-root .wide-weather .wc-dot {
+  margin: 0 8px;
+}
+[data-demo="uicard"] .uc-root .wide-weather .wc-temp {
+  margin-top: 26px;
+  font-size: 96px;
+  letter-spacing: -0.02em;
+}
+[data-demo="uicard"] .uc-root .wide-weather .wc-temp span {
+  font-size: 0.72em;
+  vertical-align: 0.42em;
+  margin-left: 2px;
+}
+[data-demo="uicard"] .uc-root .wide-weather .wc-note {
+  margin: 14px 0 0;
+  font-size: 16px;
+  opacity: 0.95;
+}
+[data-demo="uicard"] .uc-root .wide-weather .wc-sky {
+  position: absolute;
+  right: 22px;
+  bottom: 30px;
+  width: 210px;
+  height: 160px;
+  pointer-events: none;
+}
+[data-demo="uicard"] .uc-root .wide-weather .wc-sun {
+  position: absolute;
+  right: 22px;
+  top: 0;
+  width: 100px;
+  height: 100px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 40% 35%, #fff4b8 0%, #ffd77d 60%, #ffbe5c 100%);
+  box-shadow: 0 0 0 14px rgb(255 255 255 / 18%), 0 10px 30px rgb(255 190 92 / 35%);
+}
+[data-demo="uicard"] .uc-root .wide-weather .wc-cloud {
+  position: absolute;
+  left: 30px;
+  bottom: 4px;
+  width: 150px;
+  height: 56px;
+  border-radius: 28px;
+  background: linear-gradient(180deg, #ffffff 0%, #d6e9fd 100%);
+  box-shadow: 0 10px 24px rgb(20 70 140 / 18%);
+}
+[data-demo="uicard"] .uc-root .wide-weather .wc-cloud::before,
+[data-demo="uicard"] .uc-root .wide-weather .wc-cloud::after {
+  content: '';
+  position: absolute;
+  border-radius: 50%;
+  background: inherit;
+}
+[data-demo="uicard"] .uc-root .wide-weather .wc-cloud::before {
+  left: 26px;
+  bottom: 22px;
+  width: 64px;
+  height: 64px;
+  background: #ffffff;
+}
+[data-demo="uicard"] .uc-root .wide-weather .wc-cloud::after {
+  left: 66px;
+  bottom: 18px;
+  width: 76px;
+  height: 76px;
+  background: linear-gradient(180deg, #ffffff 0%, #eef6ff 100%);
+}
+[data-demo="uicard"] .uc-root .wide-weather .wc-cloud.back {
+  left: 0;
+  bottom: 14px;
+  opacity: 0.5;
+  transform: scale(0.85);
+  transform-origin: left bottom;
+  background: #9ccaf3;
+  box-shadow: none;
+}
+[data-demo="uicard"] .uc-root .wide-weather .wc-cloud.back::before,
+[data-demo="uicard"] .uc-root .wide-weather .wc-cloud.back::after {
+  background: #9ccaf3;
+}
+[data-demo="uicard"] .uc-root .wide-weather .wc-drops {
+  position: absolute;
+  left: 62px;
+  bottom: -26px;
+  display: flex;
+  gap: 22px;
+}
+[data-demo="uicard"] .uc-root .wide-weather .wc-drops i {
+  display: block;
+  width: 6px;
+  height: 18px;
+  border-radius: 3px;
+  background: rgb(255 255 255 / 75%);
+  transform: rotate(18deg);
+}
+[data-demo="uicard"] .uc-root .wide-weather .wc-drops.snow i {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  transform: none;
+}
+[data-demo="uicard"] .uc-root .wide-weather .wc-main {
+  padding-top: 32px;
+}
+[data-demo="uicard"] .uc-root .wide-weather .wc-tiles {
+  gap: 18px;
+  padding-top: 12px;
+}
+[data-demo="uicard"] .uc-root .wide-weather .wc-tile {
+  padding: 18px 22px;
+  border-radius: 16px;
+  background: #edf4fe;
+}
+[data-demo="uicard"] .uc-root .wide-weather .wc-tile-label {
+  font-size: 14px;
+  color: #3f639a;
+}
+[data-demo="uicard"] .uc-root .wide-weather .wc-tile-value {
+  font-size: 28px;
+  color: #24548f;
+}
+/* 天气右侧三格要在 440 高的卡片里放下 */
+[data-demo="uicard"] .uc-root .wide-weather .wc-main {
+  padding-top: 26px;
+}
+[data-demo="uicard"] .uc-root .wide-weather .wc-tiles {
+  gap: 12px;
+  padding-top: 10px;
+}
+[data-demo="uicard"] .uc-root .wide-weather .wc-tile {
+  gap: 4px;
+  padding: 11px 20px;
+}
+[data-demo="uicard"] .uc-root .wide-weather .wc-tile-label {
+  font-size: 13px;
+}
+[data-demo="uicard"] .uc-root .wide-weather .wc-tile-value {
+  font-size: 24px;
+  line-height: 1.2;
+}
+[data-demo="uicard"] .uc-root .wide-weather .wc-sky {
+  right: 16px;
+  bottom: 22px;
+  transform: scale(0.88);
+  transform-origin: right bottom;
+}
+
+/* ---------- 手机版上下排版的竖卡（.tall-card，只在手机版出现；不影响电脑版的左右宽卡） ----------
+   彩色主信息（或地图）在上，要点 / 指标 / 地点列表在下；宽度按 340 等比缩放，高度随卡片区拉满。 */
+[data-demo="uicard"] .uc-root .uc-card-box.tall {
+  width: 340px;
+  height: 520px;
+}
+[data-demo="uicard"] .uc-root .card.wide-card.tall-card {
+  flex-direction: column;
+  gap: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+[data-demo="uicard"] .uc-root .tall-card .wc-lead {
+  flex: 0 0 auto;
+  min-height: 0;
+  height: 47%;
+  padding: 20px 20px 16px;
+  border-radius: 18px;
+}
+/* 主信息区右上角两圈淡淡的装饰圆环 */
+[data-demo="uicard"] .uc-root .tall-card .wc-lead:not(.wc-lead-map)::before,
+[data-demo="uicard"] .uc-root .tall-card .wc-lead:not(.wc-lead-map)::after {
+  content: '';
+  position: absolute;
+  border-radius: 50%;
+  border: 1px solid rgb(255 255 255 / 22%);
+  pointer-events: none;
+}
+[data-demo="uicard"] .uc-root .tall-card .wc-lead:not(.wc-lead-map)::before {
+  width: 190px;
+  height: 190px;
+  top: -40px;
+  right: -60px;
+}
+[data-demo="uicard"] .uc-root .tall-card .wc-lead:not(.wc-lead-map)::after {
+  width: 130px;
+  height: 130px;
+  top: 30px;
+  right: -40px;
+}
+[data-demo="uicard"] .uc-root .tall-card .wc-kind {
+  font-size: 11px;
+}
+[data-demo="uicard"] .uc-root .tall-card .wc-title {
+  margin: 26px 0 0;
+  font-size: 22px;
+  -webkit-line-clamp: 2;
+}
+[data-demo="uicard"] .uc-root .tall-card .wc-title + .wc-sub {
+  margin-top: 12px;
+  font-size: 12px;
+}
+[data-demo="uicard"] .uc-root .tall-card .wc-count {
+  font-size: 30px;
+  margin-right: 0;
+}
+[data-demo="uicard"] .uc-root .tall-card .wc-emoji {
+  top: 16px;
+  right: 18px;
+  font-size: 30px;
+}
+/* 下半部分：小标题 + 计数，下面的列表 */
+[data-demo="uicard"] .uc-root .tall-card .wc-main {
+  flex: 1;
+  min-height: 0;
+  padding: 18px 6px 0;
+}
+[data-demo="uicard"] .uc-root .tall-card .wc-head {
+  padding-bottom: 2px;
+}
+[data-demo="uicard"] .uc-root .tall-card .wc-head h3 {
+  font-size: 14px;
+}
+[data-demo="uicard"] .uc-root .tall-card .wc-head-count {
+  font-size: 11px;
+}
+[data-demo="uicard"] .uc-root .tall-card .wc-row {
+  gap: 12px;
+  padding: 12px 0 0;
+}
+[data-demo="uicard"] .uc-root .tall-card .wc-row-main {
+  gap: 4px;
+  padding-bottom: 12px;
+}
+[data-demo="uicard"] .uc-root .tall-card .wc-index {
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  font-size: 11px;
+}
+[data-demo="uicard"] .uc-root .tall-card .wc-row-title {
+  font-size: 14px;
+}
+[data-demo="uicard"] .uc-root .tall-card .wc-row-sub {
+  font-size: 12px;
+}
+[data-demo="uicard"] .uc-root .tall-card .wc-tiles {
+  gap: 8px;
+}
+[data-demo="uicard"] .uc-root .tall-card .wc-tile {
+  padding: 12px 14px;
+}
+[data-demo="uicard"] .uc-root .tall-card .wc-tile-value {
+  font-size: 18px;
+}
+
+/* 天气竖卡：蓝色区占上面大半，城市 · 日期天气 · 大号气温 · 当前气温，右下角插画；下面一排三格指标 */
+[data-demo="uicard"] .uc-root .tall-card.wide-weather .wc-lead {
+  flex: 1 1 auto;
+  height: auto;
+  padding: 22px 20px;
+}
+[data-demo="uicard"] .uc-root .tall-card.wide-weather .wc-city {
+  font-size: 18px;
+}
+[data-demo="uicard"] .uc-root .tall-card.wide-weather .wc-lead > .wc-sub {
+  margin-top: 8px;
+  font-size: 12px;
+}
+[data-demo="uicard"] .uc-root .tall-card.wide-weather .wc-temp {
+  margin-top: 26px;
+  font-size: 64px;
+}
+[data-demo="uicard"] .uc-root .tall-card.wide-weather .wc-note {
+  margin-top: 16px;
+  font-size: 13px;
+}
+[data-demo="uicard"] .uc-root .tall-card.wide-weather .wc-sky {
+  right: 6px;
+  bottom: 18px;
+  transform: scale(0.72);
+}
+[data-demo="uicard"] .uc-root .tall-card.wide-weather .wc-main {
+  flex: 0 0 auto;
+  padding: 12px 0 0;
+}
+[data-demo="uicard"] .uc-root .tall-card.wide-weather .wc-head {
+  display: none;
+}
+[data-demo="uicard"] .uc-root .tall-card.wide-weather .card-body {
+  margin-top: 0;
+}
+[data-demo="uicard"] .uc-root .tall-card.wide-weather .wc-tiles {
+  grid-template-columns: repeat(auto-fit, minmax(0, 1fr));
+  grid-auto-flow: column;
+  gap: 8px;
+  padding-top: 0;
+}
+[data-demo="uicard"] .uc-root .tall-card.wide-weather .wc-tile {
+  gap: 14px;
+  min-height: 110px;
+  padding: 16px 12px;
+  border-radius: 14px;
+}
+[data-demo="uicard"] .uc-root .tall-card.wide-weather .wc-tile-label {
+  font-size: 12px;
+}
+[data-demo="uicard"] .uc-root .tall-card.wide-weather .wc-tile-value {
+  font-size: 22px;
+}
+
+/* 地图竖卡：上面浅蓝底的标题行（定位图标 + 标题 + 说明）和地图，下面地点列表 */
+[data-demo="uicard"] .uc-root .tall-card .wc-lead-map {
+  height: 47%;
+  display: flex;
+  flex-direction: column;
+  padding: 0 10px 10px;
+  border-radius: 18px;
+  background: linear-gradient(180deg, #eaf2fe 0%, #f3f7fd 100%);
+}
+[data-demo="uicard"] .uc-root .tall-card .wc-map-title {
+  order: -1;
+  position: static;
+  max-width: none;
+  display: grid;
+  grid-template-columns: 34px minmax(0, 1fr);
+  column-gap: 12px;
+  align-items: center;
+  padding: 12px 4px;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+}
+[data-demo="uicard"] .uc-root .tall-card .wc-map-pin {
+  grid-row: span 2;
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: #fff;
+  color: #3b6ff5;
+  box-shadow: 0 2px 6px rgb(59 111 245 / 15%);
+}
+[data-demo="uicard"] .uc-root .tall-card .wc-map-pin svg {
+  width: 17px;
+  height: 17px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+}
+[data-demo="uicard"] .uc-root .tall-card .wc-map-title strong {
+  font-size: 18px;
+}
+[data-demo="uicard"] .uc-root .tall-card .wc-map-title span:not(.wc-map-pin) {
+  font-size: 11px;
+}
+[data-demo="uicard"] .uc-root .tall-card .wc-lead-map .map-frame {
+  flex: 1;
+  min-height: 0;
+  height: auto;
+  border-radius: 14px;
+}
+[data-demo="uicard"] .uc-root .tall-card.wide-map .wc-index {
+  border-radius: 50%;
+  background: #e8f5ee;
+  color: #2f8a5b;
+}
+/* 手机竖卡列表再紧凑一点，三条地点 / 要点尽量一屏放下 */
+[data-demo="uicard"] .uc-root .tall-card .wc-row {
+  padding-top: 10px;
+}
+[data-demo="uicard"] .uc-root .tall-card .wc-row-main {
+  padding-bottom: 10px;
+}
+[data-demo="uicard"] .uc-root .tall-card .wc-main {
+  padding-top: 14px;
+}
