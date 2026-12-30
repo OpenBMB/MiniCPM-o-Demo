@@ -93,6 +93,8 @@ Playground 是一组相互独立的交互场景，也是新增场景的参考实
 
 除通过 MiniCPM-o 5.5 API 接入外，也可在 Apple Silicon Mac 上本地部署完整推理链路，详见[本地部署指南](https://github.com/tc-mb/llama.cpp-omni/blob/master/docs/SKILL_cn.md)。桥接脚本 `gateway.py` 和 `worker.py` 位于 `cpp/`，使用说明见 [cpp/README.md](cpp/README.md)。
 
+在 Linux 上，也可使用 Podman 或 Docker 在单个容器中运行完整本地链路（引擎、桥接和网页），模型目录以只读方式挂载，无需 API Key 或云服务；详见 [container/README.md](container/README.md)。
+
 ### 运行主应用
 
 ```sh

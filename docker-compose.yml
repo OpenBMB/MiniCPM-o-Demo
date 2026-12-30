@@ -1,0 +1,55 @@
+# MiniCPM-o 5.5 local stack in one container.
+#
+#   cp .env.example .env    # then set MODELS_DIR in .env
+#   podman compose up -d --build
+#   podman compose logs -f
+#   podman compose down
+#
+# MODELS_DIR is set in the gitignored .env file and points to the host
+# directory with the MiniCPM-o 5.5 GGUF files; it is mounted read-only at
+# /models. For LAN HTTPS set BIND_IP=0.0.0.0 and FRONTEND_MODE=lan (and
+# optionally PUBLIC_SAN=IP:<host-ip>).
+name: minicpm-o-demo
+
+services:
+  minicpm-o-demo:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        LLAMA_OMNI_REPO: ${LLAMA_OMNI_REPO:-https://github.com/tc-mb/llama.cpp-omni.git}
+        LLAMA_OMNI_REF: ${LLAMA_OMNI_REF:-7a44ba2c5b35c1799610e817f6de34a8f84a8f40}
+    image: ${IMAGE:-localhost/minicpm-o-demo:latest}
+    container_name: ${NAME:-minicpm-o-demo}
+    hostname: minicpm-o-demo
+    shm_size: 1gb
+    mem_limit: ${MEMORY:-25g}
+    memswap_limit: ${MEMORY:-25g}
+    ports:
+      - "${BIND_IP:-127.0.0.1}:${PORT:-9529}:9529"
+    volumes:
+      - "${MODELS_DIR}:/models:ro"
+    devices:
+      - /dev/dri:/dev/dri
+    environment:
+      # MODELS_DIR is set to /models by the image; do not set it here.
+      PAGE_PORT: 9529
+      FRONTEND_MODE: ${FRONTEND_MODE:-local}
+      NGL: ${NGL:-0}
+      THREADS: ${THREADS:-8}
+      CTX_SIZE: ${CTX_SIZE:-16384}
+      BATCH: ${BATCH:-2048}
+      UBATCH: ${UBATCH:-512}
+      ENABLE_FC: ${ENABLE_FC:-0}
+      PUBLIC_SAN: ${PUBLIC_SAN:-}
+      MODEL_GGUF: ${MODEL_GGUF:-}
+      SEED: ${SEED:-123}
+      PRELOAD_TIMEOUT: ${PRELOAD_TIMEOUT:-900}
+      MOE_SLOT_BANK: ${MOE_SLOT_BANK:-}
+      MOE_DECODE_WINDOW: ${MOE_DECODE_WINDOW:-}
+      ENGINE_EXTRA_ARGS: ${ENGINE_EXTRA_ARGS:-}
+      OMNI_TTS_RETRY_FIRST: ${OMNI_TTS_RETRY_FIRST:-1}
+      OMNI_O5_WINDOW_MODE: ${OMNI_O5_WINDOW_MODE:-capacity}
+      OMNI_O5_EAGER_PCM: ${OMNI_O5_EAGER_PCM:-1}
+      OMNI_O5_AUDIO_GRACE_MS: ${OMNI_O5_AUDIO_GRACE_MS:-120}
+      OMNI_O5_REQUIRE_PROMPT_CACHE: ${OMNI_O5_REQUIRE_PROMPT_CACHE:-1}
