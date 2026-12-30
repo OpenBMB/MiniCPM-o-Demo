@@ -2,7 +2,7 @@
 
 <a href="#overview"><img src="./docs/assets/minicpm-o-5_5_en.png" alt="MiniCPM-o 5.5 · Native full-duplex omnimodal agent model" width="100%"></a>
 
-**MiniCPM-o 5.5 · Listen, watch and speak while thinking and acting.**
+**MiniCPM-o 5.5 · See, listen, and speak while thinking and acting.**
 
 **MiniCPM-o 5.5 Demos** — a runnable, customizable, and extensible full-duplex omni-modal agent example.
 
