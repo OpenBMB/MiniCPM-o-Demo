@@ -156,6 +156,10 @@ This demo also supports a **C++ inference backend** based on llama.cpp-omni. Use
 
 Ready-to-use desktop installers are available for Windows and macOS. Download from [llama.cpp-omni Releases](https://github.com/tc-mb/llama.cpp-omni/releases/).
 
+## Apple Silicon Backend (vLLM-Metal)
+
+[Set up vLLM-Omni](docs/en/vllm-omni.md) to run the desktop Audio and Omnimodal Full-Duplex demos on a Mac.
+
 ---
 
 ## Project Structure

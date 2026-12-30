@@ -407,17 +407,28 @@ export function wireDuplexControls({ onStart, onStop, onPause, onForceListen }) 
 // Load Frontend Defaults from server
 // ============================================================================
 
-export async function loadFrontendDefaults() {
+let frontendDefaultsRequest;
+
+async function fetchFrontendDefaults() {
     try {
         const resp = await fetch('/api/frontend_defaults');
-        if (!resp.ok) return;
-        const defaults = await resp.json();
-        if (defaults.playback_delay_ms != null) {
-            const el = document.getElementById('playbackDelay');
-            if (el) el.value = defaults.playback_delay_ms;
-        }
+        if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+        return (await resp.json()) ?? {};
     } catch (e) {
         console.warn('[frontend_defaults] fetch failed, using HTML defaults:', e.message);
+        return {};
+    }
+}
+
+export function getFrontendDefaults() {
+    return frontendDefaultsRequest ??= fetchFrontendDefaults();
+}
+
+export async function loadFrontendDefaults() {
+    const defaults = await getFrontendDefaults();
+    if (defaults.playback_delay_ms != null) {
+        const el = document.getElementById('playbackDelay');
+        if (el) el.value = defaults.playback_delay_ms;
     }
 }
 

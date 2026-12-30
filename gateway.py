@@ -34,6 +34,7 @@ from fastapi import FastAPI, HTTPException, WebSocket, WebSocketDisconnect, Requ
 from fastapi.responses import HTMLResponse, FileResponse, StreamingResponse, Response, RedirectResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 
+from gateway_modules import vllm_omni
 from gateway_modules.models import (
     GatewayWorkerStatus,
     ServiceStatus,
@@ -225,10 +226,12 @@ _BLOCKED_ADMIN_STATIC_PATHS = {"/static/admin.html", "/static/admin.html/"}
 
 
 @app.middleware("http")
-async def hide_admin_routes(request: Request, call_next):
+async def restrict_routes(request: Request, call_next):
     """Keep admin-only surfaces unavailable on public deployments by default."""
+    path = request.url.path
+    if GATEWAY_CONFIG.get("vllm_omni") and vllm_omni.requires_provider(path):
+        return RedirectResponse(url="/", status_code=302)
     if not _PUBLIC_ADMIN_ENABLED:
-        path = request.url.path
         if (
             path in _BLOCKED_ADMIN_PATHS
             or path.startswith("/api/admin/")
@@ -610,6 +613,8 @@ async def get_frontend_defaults():
     server_lang = GATEWAY_CONFIG.get("default_lang")
     if server_lang:
         defaults["default_lang"] = server_lang
+    if GATEWAY_CONFIG.get("vllm_omni"):
+        defaults["vllm_omni"] = GATEWAY_CONFIG["vllm_omni"]
     return defaults
 
 
@@ -1231,7 +1236,10 @@ async def session_viewer(session_id: str):
 @app.get("/api/apps", response_model=AppsPublicResponse)
 async def get_enabled_apps():
     """返回当前启用的 APP 列表（前端导航栏和主页卡片使用）"""
-    return AppsPublicResponse(apps=app_registry.get_enabled_apps())
+    return AppsPublicResponse(
+        apps=app_registry.get_enabled_apps(),
+        mobile_enabled=not GATEWAY_CONFIG.get("vllm_omni"),
+    )
 
 
 @app.get("/api/admin/apps", response_model=AppsAdminResponse)
@@ -1243,7 +1251,10 @@ async def get_all_apps():
 @app.put("/api/admin/apps/{app_id}")
 async def toggle_app(app_id: str, req: AppToggleRequest):
     """切换 APP 启用/禁用状态（Admin 操作，运行时生效）"""
-    result = app_registry.set_enabled(app_id, req.enabled)
+    try:
+        result = app_registry.set_enabled(app_id, req.enabled)
+    except PermissionError as exc:
+        raise HTTPException(status_code=409, detail=str(exc)) from exc
     if result is None:
         raise HTTPException(status_code=404, detail=f"Unknown app: {app_id}")
     action = "enabled" if req.enabled else "disabled"
@@ -1503,7 +1514,10 @@ def main():
     parser.add_argument("--lang", type=str, default=None, choices=["zh", "en"],
                          help="Default UI language (zh/en). Overrides config.json. "
                               "Clients can still switch; this sets the server-side default.")
+    parser.add_argument("--vllm-omni-url", type=vllm_omni.realtime_url,
+                        help="Browser-accessible MiniCPM vLLM-Omni WebSocket URL")
     args = parser.parse_args()
+    GATEWAY_CONFIG["vllm_omni"] = vllm_omni.configure(args.vllm_omni_url, app, app_registry)
 
     # --http 被指定时，关闭 HTTPS
     use_https = not args.http
