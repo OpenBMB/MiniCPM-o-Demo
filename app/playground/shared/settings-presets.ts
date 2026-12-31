@@ -4,7 +4,7 @@ export interface SettingsPreset {
   id: string;
   label: string;
   description?: string;
-  language?: 'zh' | 'en';
+  language?: 'zh' | 'en' | 'it';
   toggles?: { tools?: boolean; camera?: boolean };
   casePresets?: Partial<Record<CaseId, string>>;
   settings: Partial<SessionSettings>;
@@ -35,7 +35,7 @@ export function mergePresetFields<T>(current: T, patch: unknown): T {
 export function parseSettingsPreset(value: unknown): SettingsPreset {
   if (!object(value) || typeof value.id !== 'string' || !/^[a-z0-9][a-z0-9-]*$/.test(value.id)
     || typeof value.label !== 'string' || !value.label.trim() || !object(value.settings)
-    || (value.language !== undefined && !['zh', 'en'].includes(value.language)))
+    || (value.language !== undefined && !['zh', 'en', 'it'].includes(value.language)))
     throw new Error('Invalid settings preset');
   // Also reject unsafe object keys at nested levels before returning any configuration.
   mergePresetFields({}, value);

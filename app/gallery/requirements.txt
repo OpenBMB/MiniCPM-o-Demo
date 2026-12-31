@@ -3,5 +3,12 @@ fastapi
 uvicorn
 pydantic
 httpx
+# KittenTTS 2 Nano (Italian). kittenml itself is installed with --no-deps in
+# the Containerfile so its unused PyTorch/vLLM dependencies are not pulled in.
+numpy
+onnxruntime
+phonemizer
+espeakng-loader
+huggingface-hub
 
 e2b-code-interpreter>=2.10,<3

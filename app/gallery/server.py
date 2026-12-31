@@ -11,11 +11,13 @@ from __future__ import annotations
 
 import argparse
 import logging
+from contextlib import asynccontextmanager
 
 import uvicorn
 from fastapi import FastAPI
 
 from gallery.mounting import install_gallery
+from gallery.tts import start_warmup
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s [%(levelname)s] %(name)s: %(message)s")
 
@@ -23,7 +25,19 @@ logging.basicConfig(level=logging.INFO, format="%(asctime)s [%(levelname)s] %(na
 logging.getLogger("httpx").setLevel(logging.WARNING)
 logging.getLogger("httpcore").setLevel(logging.WARNING)
 
-app = FastAPI(title="MiniCPM-o Scene Service", docs_url=None, redoc_url=None)
+
+@asynccontextmanager
+async def lifespan(_app: FastAPI):
+    start_warmup()
+    yield
+
+
+app = FastAPI(
+    title="MiniCPM-o Scene Service",
+    docs_url=None,
+    redoc_url=None,
+    lifespan=lifespan,
+)
 install_gallery(app)
 
 

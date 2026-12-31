@@ -1,4 +1,4 @@
-// 把 system 正文里的会话时间刷新成「现在」（中文正文与英文正文各自的写法都认）。
+// 把 system 正文里的会话时间刷新成「现在」（中文、英文与意大利语正文各自的写法都认）。
 //
 // ui_card 场景预设的正文写着会话建立时的会话时间（北京时间 / UTC / Unix 时间戳三处），
 // 每条会话都要刷新；这是会话的事实信息，不是固定 prompt。沿用旧时间会让模型误以为仍是那一天，
@@ -28,6 +28,9 @@ export function sessionTimeFields(nowMs) {
     localEn: `Server local time: ${beijing.date} ${beijing.time} CST`,
     utcEn: `UTC time: ${utc.date}T${utc.time}Z`,
     unixEn: `Unix timestamp: ${Math.floor(nowMs / 1000)}`,
+    localIt: `Ora locale del server: ${beijing.date} ${beijing.time} CST`,
+    utcIt: `Ora UTC: ${utc.date}T${utc.time}Z`,
+    unixIt: `Timestamp Unix: ${Math.floor(nowMs / 1000)}`,
   };
 }
 
@@ -38,6 +41,9 @@ const PATTERNS = {
   localEn: /Server local time: \d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2} CST/g,
   utcEn: /UTC time: \d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z/g,
   unixEn: /Unix timestamp: \d+/g,
+  localIt: /Ora locale del server: \d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2} CST/g,
+  utcIt: /Ora UTC: \d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z/g,
+  unixIt: /Timestamp Unix: \d+/g,
 };
 
 /** 刷新一段文本里的会话时间；没有会话时间块的文本原样返回。 */

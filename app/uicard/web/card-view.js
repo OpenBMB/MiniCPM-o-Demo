@@ -475,7 +475,7 @@ function flagTable() {
   if (flagNames) return flagNames;
   flagNames = new Map();
   const letters = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
-  const names = ['zh-Hans', 'zh-Hant', 'en'].map((lang) => {
+  const names = ['zh-Hans', 'zh-Hant', 'en', 'it'].map((lang) => {
     try {
       return new Intl.DisplayNames([lang], { type: 'region' });
     } catch {

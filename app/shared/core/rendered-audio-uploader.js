@@ -22,10 +22,11 @@ export class RenderedAudioUploader {
         this.failed = 0;
         this.inFlight = null;
         this.stopped = false;
+        this.disabled = false;
     }
 
     enqueue(blob) {
-        if (!this.url || !blob?.size || this.stopped) return;
+        if (!this.url || !blob?.size || this.stopped || this.disabled) return;
         this.queue.push({ seq: ++this.sequence, blob });
         void this._pump();
     }
@@ -69,6 +70,13 @@ export class RenderedAudioUploader {
                         cache: 'no-store',
                         signal: controller.signal,
                     });
+                    if (response.status === 404) {
+                        // Diagnostics storage is disabled on this deployment.
+                        this.disabled = true;
+                        this.queue = [];
+                        this.stopped = true;
+                        break;
+                    }
                     if (!response.ok) throw new Error(`rendered audio upload ${response.status}`);
                     this.queue.shift();
                     this.uploaded++;

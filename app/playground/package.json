@@ -29,7 +29,8 @@
     "test:network-trace-fc": "node tests/network-trace-fc.mjs",
     "test:client-trace": "node --experimental-strip-types tests/client-trace-collection.mjs",
     "test:proxy-trace": "node --experimental-strip-types tests/proxy-trace-boundaries.mjs",
-    "test:selected-features": "node tests/selected-features.mjs"
+    "test:selected-features": "node tests/selected-features.mjs",
+    "test:italian": "node --experimental-strip-types tests/italian-support.mjs"
   },
   "dependencies": {
     "libopus-wasm": "0.4.1",

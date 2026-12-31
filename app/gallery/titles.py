@@ -20,7 +20,7 @@ from pydantic import BaseModel, Field
 logger = logging.getLogger("gallery.titles")
 
 DEFAULT_CONFIG = Path(__file__).resolve().parent.parent / "configs" / "title_model.env"
-MAX_TITLE = {"zh": 12, "en": 40}
+MAX_TITLE = {"zh": 12, "en": 40, "it": 40}
 
 PROMPTS = {
     "zh": (
@@ -34,6 +34,13 @@ PROMPTS = {
         "conversation a short English title.\n"
         "Rules: at most 6 words; name the topic directly (e.g. \"Beijing weather today\"); no quotes, no trailing "
         "punctuation, no words like \"conversation\" or \"chat\"; output only the title."
+    ),
+    "it": (
+        "Di seguito c'è il testo di una conversazione vocale. Le parole dell'utente non sono state trascritte; il "
+        "testo contiene solo ciò che ha detto l'assistente, i suoi pensieri e gli strumenti che ha chiamato. "
+        "Deduci cosa voleva l'utente e assegna alla conversazione un breve titolo in italiano.\n"
+        "Regole: massimo 6 parole; nomina direttamente l'argomento (ad es. \"Meteo a Roma oggi\"); niente virgolette, "
+        "niente punteggiatura finale, niente parole come \"conversazione\" o \"chat\"; restituisci solo il titolo."
     ),
 }
 
@@ -64,7 +71,7 @@ def completions_url(url: str) -> str:
 def clean_title(text: str, lang: str) -> str:
     text = re.sub(r"<think>.*?</think>", "", text, flags=re.S)
     text = text.strip().splitlines()[0] if text.strip() else ""
-    text = re.sub(r"^(标题|title)\s*[:：]\s*", "", text, flags=re.I)
+    text = re.sub(r"^(标题|title|titolo)\s*[:：]\s*", "", text, flags=re.I)
     text = text.strip(" \t\"'“”‘’「」『』《》*#。.，,！!？?：:；;")
     limit = MAX_TITLE.get(lang, MAX_TITLE["zh"])
     return text[:limit].rstrip() if len(text) > limit else text

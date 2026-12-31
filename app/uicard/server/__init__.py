@@ -28,12 +28,15 @@ from uicard.server.tools.config import configuration_status, map_display_config,
 from uicard.server.tools.definitions import with_tavily_search
 from uicard.server.tools.english_task import english_task_text
 from uicard.server.tools.english_tools import english_tools
+from uicard.server.tools.italian_task import italian_task_text
+from uicard.server.tools.italian_tools import italian_tools
 from uicard.server.tools.preset_case import load_case_system
 from uicard.server.tools.v2 import execute_tool_v2
 
 BUNDLE_DIR = Path(__file__).resolve().parent / "case-bundle"
 PRESET_ID = "uicard"
 PRESET_ID_EN = "uicard_en"
+PRESET_ID_IT = "uicard_it"
 
 router = APIRouter()
 
@@ -73,7 +76,7 @@ def _select_search_provider(requested: str) -> str:
 
 
 def uicard_presets() -> dict[str, Any]:
-    """uicard 的中英文 preset：任务正文与 tools；统一前缀与会话时间由前端拼上。
+    """uicard 的中文、英文与意大利语 preset：任务正文与 tools；统一前缀与会话时间由前端拼上。
 
     取 bundle 里第一条 show_card 收 card_id 的样本，把 serp_google_search
     按 AGENT_SEARCH_PROVIDER 优先选择 SERP 或 tavily_search；首选没有 key 时
@@ -113,6 +116,15 @@ def uicard_presets() -> dict[str, Any]:
         "system": {
             "segments": [{"kind": "text", "text": english_task_text()}],
             "tools": english_tools(tools),
+        },
+    }
+    # 意大利语模式：与英文模式结构相同，工具说明和任务正文为意大利语。
+    presets[PRESET_ID_IT] = {
+        "source": str(bundle),
+        "data_id": case.data_id,
+        "system": {
+            "segments": [{"kind": "text", "text": italian_task_text()}],
+            "tools": italian_tools(tools),
         },
     }
     return presets

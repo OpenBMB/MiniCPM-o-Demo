@@ -432,6 +432,12 @@ export class RealtimeSession {
             this._closePromise = waitForSocketClose(socket, this.config.trace).finally(() => {
                 socket.onmessage = socket.onclose = socket.onerror = socket.onopen = null;
             });
+            // Close immediately instead of waiting for the 1.5 s force timer:
+            // a stop/restart or language switch opens a new socket right away,
+            // and the gateway only frees its single worker after this one closes.
+            try {
+                if (socket.readyState === WebSocket.OPEN || socket.readyState === WebSocket.CONNECTING) socket.close();
+            } catch {}
             this.ws = null;
         }
         this._started = false;

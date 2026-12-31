@@ -9,6 +9,7 @@ export function LangSwitch({ onChange }: { onChange: (next: Lang) => void }) {
         [
           ['zh', '中'],
           ['en', 'EN'],
+          ['it', 'IT'],
         ] as const
       ).map(([value, label]) => (
         <button
@@ -16,7 +17,7 @@ export function LangSwitch({ onChange }: { onChange: (next: Lang) => void }) {
           type="button"
           className={lang === value ? 'on' : ''}
           aria-pressed={lang === value}
-          title={value === 'zh' ? '中文' : 'English'}
+          title={value === 'zh' ? '中文' : value === 'en' ? 'English' : 'Italiano'}
           onClick={() => lang !== value && onChange(value)}
         >
           {label}

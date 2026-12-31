@@ -43,6 +43,7 @@ WEATHER_CARD_PREFIX = "w"
 MAP_CARD_PREFIX = "m"
 
 _FORECAST_LABELS = ("今天", "明天", "后天")
+_FORECAST_LABELS_IT = ("Oggi", "Domani", "Dopodomani")
 
 
 def _wind(direction: Any, power: Any) -> str:
@@ -67,19 +68,29 @@ def _as_int(value: Any) -> Optional[int]:
 # --------------------------------------------------------------- weather cards
 
 
-def build_weather_cards(body: Dict[str, Any], start_index: int = 1) -> List[Dict[str, Any]]:
+def build_weather_cards(
+    body: Dict[str, Any],
+    start_index: int = 1,
+    lang: str = "zh",
+) -> List[Dict[str, Any]]:
     """Assemble one card per day from an AMap weather body.
 
     Args:
         body: Parsed AMap response (``lives`` for base, ``forecasts`` for all).
         start_index: First card number to hand out. The page passes the next
             free number for this session so ids from earlier calls stay valid.
+        lang: UI language; Italian localises the day labels, other languages
+            keep the original Chinese labels.
 
     Returns:
         ``[{"card_id": "w1", "label": "今天", "card": {...}}, ...]``. The card
         fields follow the preset format exactly: live cards carry ``humidity``,
         forecast cards carry ``high``/``low`` instead.
     """
+
+    italian = lang == "it"
+    live_label = "Oggi" if italian else "今天"
+    forecast_labels = _FORECAST_LABELS_IT if italian else _FORECAST_LABELS
 
     lives = body.get("lives")
     if isinstance(lives, list) and lives and isinstance(lives[0], dict):
@@ -90,7 +101,7 @@ def build_weather_cards(body: Dict[str, Any], start_index: int = 1) -> List[Dict
             "condition": condition_of(live.get("weather")),
             "unit": "℃",
             "desc": live.get("weather"),
-            "dateLabel": "今天",
+            "dateLabel": live_label,
         }
         # AMap reporttime is local China time. Use a simple 19:00–06:00
         # night theme for clear weather; retain the original weather name.
@@ -115,7 +126,7 @@ def build_weather_cards(body: Dict[str, Any], start_index: int = 1) -> List[Dict
         wind = _wind(live.get("winddirection"), live.get("windpower"))
         if wind:
             card["wind"] = wind
-        return [{"card_id": f"{WEATHER_CARD_PREFIX}{start_index}", "label": "今天", "card": card}]
+        return [{"card_id": f"{WEATHER_CARD_PREFIX}{start_index}", "label": live_label, "card": card}]
 
     forecasts = body.get("forecasts")
     if not (isinstance(forecasts, list) and forecasts and isinstance(forecasts[0], dict)):
@@ -148,7 +159,7 @@ def build_weather_cards(body: Dict[str, Any], start_index: int = 1) -> List[Dict
         wind = _wind(cast.get("daywind"), cast.get("daypower"))
         if wind:
             card["wind"] = wind
-        label = _FORECAST_LABELS[index] if index < len(_FORECAST_LABELS) else str(cast.get("date") or "")
+        label = forecast_labels[index] if index < len(forecast_labels) else str(cast.get("date") or "")
         card["date"] = cast.get("date")
         card["dateLabel"] = str(cast.get("date") or label)
         direction = str(cast.get("daywind") or "").strip()
@@ -171,6 +182,7 @@ async def weather_v2(
     arguments: Dict[str, Any],
     start_index: int = 1,
     live: bool = False,
+    lang: str = "zh",
 ) -> Tuple[str, List[Dict[str, Any]]]:
     """Run amap_weather and append card ids without touching the payload."""
 
@@ -181,7 +193,7 @@ async def weather_v2(
         return raw, []
     if not isinstance(body, dict) or str(body.get("status")) != "1":
         return raw, []
-    cards = build_weather_cards(body, start_index)
+    cards = build_weather_cards(body, start_index, lang=lang)
     if not cards:
         return raw, []
     # Payload stays byte-identical apart from the appended ids.
@@ -287,6 +299,7 @@ async def execute_tool_v2(
 
     started = time.monotonic()
     options = options or {}
+    lang = str(options.get("lang") or "zh")
     start_index = _card_index_base(options)
     cards: List[Dict[str, Any]] = []
     card: Optional[Dict[str, Any]] = None
@@ -294,16 +307,20 @@ async def execute_tool_v2(
     error: Optional[str] = None
     try:
         if name == "amap_weather":
-            content, cards = await weather_v2(arguments, start_index, bool(options.get("weather_live")))
+            content, cards = await weather_v2(
+                arguments, start_index, bool(options.get("weather_live")), lang=lang,
+            )
             await v1._sleep_configured_tool_delay("amap_weather", options)
         elif name == "map_search":
             content, cards = await map_search_v2(arguments, start_index)
         elif name == "show_card":
             resolved = show_card_v2(arguments)
             content, card, card_id = resolved["content"], resolved["card"], resolved["card_id"]
-            # 英文页面的会话用英文回执，和英文系统提示、工具说明一致。
-            if options.get("lang") == "en":
+            # 英文/意大利语页面的会话用对应语言回执，和系统提示、工具说明一致。
+            if lang == "en":
                 content = v1.SHOW_CARD_RESULT_EN
+            elif lang == "it":
+                content = v1.SHOW_CARD_RESULT_IT
         else:
             # get_client_location and serp_google_search are unchanged in v2.
             result = await v1.execute_tool(name, arguments, options)

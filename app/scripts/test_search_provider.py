@@ -3,6 +3,7 @@ import asyncio
 import json
 import os
 from pathlib import Path
+import re
 import shutil
 import subprocess
 import tempfile
@@ -50,7 +51,7 @@ class SearchProviderTests(unittest.TestCase):
         for provider, config, expected in cases:
             with self.subTest(provider=provider):
                 presets = _presets(provider=provider, config=config)
-                self.assertEqual(len(presets), 2)
+                self.assertEqual(len(presets), 3)
                 for preset in presets.values():
                     tools = preset['system']['tools']
                     names = [t['function']['name'] for t in tools]
@@ -58,31 +59,35 @@ class SearchProviderTests(unittest.TestCase):
 
     def test_presets_hide_tools_without_keys(self):
         self.assertEqual(_tool_names(_presets(provider='serp')), {
-            'uicard': ['show_card'], 'uicard_en': ['show_card'],
+            'uicard': ['show_card'], 'uicard_en': ['show_card'], 'uicard_it': ['show_card'],
         })
         self.assertEqual(_tool_names(_presets(
             provider='serp', config={'serp_google_search': {'api_key': 'test-serp'}},
         )), {
             'uicard': ['show_card', 'serp_google_search'],
             'uicard_en': ['show_card', 'serp_google_search'],
+            'uicard_it': ['show_card', 'serp_google_search'],
         })
         self.assertEqual(_tool_names(_presets(
             provider='tavily', config={'serp_google_search': {'api_key': 'test-serp'}},
         )), {
             'uicard': ['show_card', 'serp_google_search'],
             'uicard_en': ['show_card', 'serp_google_search'],
+            'uicard_it': ['show_card', 'serp_google_search'],
         })
         self.assertEqual(_tool_names(_presets(
             provider='tavily', config={'tavily': {'api_key': 'test-tavily'}},
         )), {
             'uicard': ['show_card', 'tavily_search'],
             'uicard_en': ['show_card', 'tavily_search'],
+            'uicard_it': ['show_card', 'tavily_search'],
         })
         self.assertEqual(_tool_names(_presets(
             provider='serp', config={'tavily': {'api_key': 'test-tavily'}},
         )), {
             'uicard': ['show_card', 'tavily_search'],
             'uicard_en': ['show_card', 'tavily_search'],
+            'uicard_it': ['show_card', 'tavily_search'],
         })
         both = {'serp_google_search': {'api_key': 'test-serp'}, 'tavily': {'api_key': 'test-tavily'}}
         self.assertEqual(_tool_names(_presets(provider='serp', config=both))['uicard'], ['show_card', 'serp_google_search'])
@@ -94,12 +99,14 @@ class SearchProviderTests(unittest.TestCase):
         )), {
             'uicard': ['amap_weather', 'show_card'],
             'uicard_en': ['amap_weather', 'show_card'],
+            'uicard_it': ['amap_weather', 'show_card'],
         })
         self.assertEqual(_tool_names(_presets(
             provider='serp', config={'map_search': {'api_key': 'test-amap'}},
         )), {
             'uicard': ['get_client_location', 'map_search', 'show_card'],
             'uicard_en': ['get_client_location', 'map_search', 'show_card'],
+            'uicard_it': ['get_client_location', 'map_search', 'show_card'],
         })
 
     def test_environment_keys_enable_tools(self):
@@ -129,6 +136,32 @@ class SearchProviderTests(unittest.TestCase):
         english = {tool['function']['name']: tool['function'] for tool in presets['uicard_en']['system']['tools']}
         self.assertIn('Some tools return', english['show_card']['description'])
         self.assertIn('Query live weather', english['amap_weather']['description'])
+        italian = {tool['function']['name']: tool['function'] for tool in presets['uicard_it']['system']['tools']}
+        self.assertIn('Alcuni strumenti restituiscono', italian['show_card']['description'])
+        self.assertIn('Interroga il meteo', italian['amap_weather']['description'])
+        self.assertIn('Prompt con difficoltà controllata', presets['uicard_it']['system']['segments'][0]['text'])
+
+    def test_italian_preset_has_no_chinese_text(self):
+        config = {
+            'serp_google_search': {'api_key': 'test-serp'},
+            'tavily': {'api_key': 'test-tavily'},
+            'amap_weather': {'api_key': 'test-amap'},
+            'map_search': {'api_key': 'test-amap'},
+        }
+        presets = _presets(provider='tavily', config=config)
+        for preset_id in ('uicard_en', 'uicard_it'):
+            with self.subTest(preset_id=preset_id):
+                system = presets[preset_id]['system']
+                blob = json.dumps(system, ensure_ascii=False)
+                self.assertIsNone(re.search(r'[\u4e00-\u9fff]', blob), blob)
+        italian_task = presets['uicard_it']['system']['segments'][0]['text']
+        self.assertIn('Ora locale del server:', italian_task)
+        self.assertIn('Timestamp Unix:', italian_task)
+        names = [tool['function']['name'] for tool in presets['uicard_it']['system']['tools']]
+        self.assertEqual(
+            names,
+            ['get_client_location', 'amap_weather', 'map_search', 'show_card', 'tavily_search'],
+        )
 
     def test_serp_startup_overrides_file_provider_and_calls_serp(self):
         with patch.dict(os.environ, AGENT_SEARCH_PROVIDER='serp'), patch(
