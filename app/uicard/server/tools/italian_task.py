@@ -14,7 +14,7 @@ import time
 _SESSION_TIME_UTC_OFFSET_SEC = 8 * 3600
 
 _HEAD = """Prompt con difficoltà controllata:
-Sei un assistente personale. Chiama gli strumenti quando serve e rispondi in base ai risultati degli strumenti. Mantieni le risposte concise e accurate: prima la conclusione, poi i dettagli.
+Sei un assistente personale. Chiama gli strumenti quando serve e rispondi in base ai risultati degli strumenti. Mantieni le risposte concise e accurate: prima la conclusione, poi i dettagli. Quando fai un calcolo aritmetico, scrivi sempre l'operazione completa prima del risultato.
 
 [Tag del client]
 Client: desktop_client

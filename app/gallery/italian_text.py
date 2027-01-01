@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import re
 import unicodedata
+from typing import NamedTuple
 
 _LETTER = r"[^\W\d_]"
 
@@ -411,6 +412,447 @@ def _replace_english_numbers(text: str, complete: bool) -> str:
     return _EN_NUMBER_RE.sub(replace_match, text)
 
 
+_ARITH_UNITS = {
+    "zero": 0,
+    "uno": 1,
+    "due": 2,
+    "tre": 3,
+    "quattro": 4,
+    "cinque": 5,
+    "sei": 6,
+    "sette": 7,
+    "otto": 8,
+    "nove": 9,
+}
+_ARITH_TEENS = {
+    "dieci": 10,
+    "undici": 11,
+    "dodici": 12,
+    "tredici": 13,
+    "quattordici": 14,
+    "quindici": 15,
+    "sedici": 16,
+    "diciassette": 17,
+    "diciotto": 18,
+    "diciannove": 19,
+}
+_ARITH_TENS = (
+    ("venti", 20),
+    ("trenta", 30),
+    ("quaranta", 40),
+    ("cinquanta", 50),
+    ("sessanta", 60),
+    ("settanta", 70),
+    ("ottanta", 80),
+    ("novanta", 90),
+)
+_ARITH_HUNDREDS = (
+    ("novecento", 900),
+    ("ottocento", 800),
+    ("settecento", 700),
+    ("seicento", 600),
+    ("cinquecento", 500),
+    ("quattrocento", 400),
+    ("trecento", 300),
+    ("duecento", 200),
+    ("cento", 100),
+)
+_ARITH_SCALES = {
+    "milione": 1_000_000,
+    "milioni": 1_000_000,
+    "miliardo": 1_000_000_000,
+    "miliardi": 1_000_000_000,
+}
+_ARITH_TOKEN_RE = re.compile(r"[^\W\d_]+|\d+(?:[.,]\d+)*|[+\-*×÷/=]")
+
+
+class _ArithmeticToken(NamedTuple):
+    raw: str
+    norm: str
+    start: int
+    end: int
+    kind: str
+
+
+class _ParsedNumber(NamedTuple):
+    value: float
+    end_index: int
+    start: int
+    finish: int
+    is_digits: bool
+
+
+def _normalize_arithmetic_word(word: str) -> str:
+    text = unicodedata.normalize("NFD", word.lower())
+    return "".join(ch for ch in text if not unicodedata.combining(ch))
+
+
+def _italian_under_100_from_word(word: str) -> float | None:
+    if word in _ARITH_UNITS:
+        return float(_ARITH_UNITS[word])
+    if word in _ARITH_TEENS:
+        return float(_ARITH_TEENS[word])
+    for tens_word, tens_value in _ARITH_TENS:
+        if word == tens_word:
+            return float(tens_value)
+        if word.startswith(tens_word):
+            rest = word[len(tens_word):]
+            if rest in _ARITH_UNITS and _ARITH_UNITS[rest] > 0:
+                return float(tens_value + _ARITH_UNITS[rest])
+        stem = tens_word[:-1]
+        if word.startswith(stem):
+            rest = word[len(stem):]
+            if rest in ("uno", "otto"):
+                return float(tens_value + _ARITH_UNITS[rest])
+    return None
+
+
+def _italian_under_1000_from_word(word: str) -> float | None:
+    small = _italian_under_100_from_word(word)
+    if small is not None:
+        return small
+    for prefix, value in _ARITH_HUNDREDS:
+        if word == prefix:
+            return float(value)
+        if word.startswith(prefix):
+            rest = word[len(prefix):]
+            parsed = _italian_under_100_from_word(rest)
+            if parsed is not None:
+                return float(value) + parsed
+        stem = prefix[:-1]
+        if word.startswith(stem):
+            rest = word[len(stem):]
+            if rest.startswith("o"):
+                parsed = _italian_under_100_from_word(rest)
+                if parsed is not None:
+                    return float(value) + parsed
+    return None
+
+
+def _italian_word_value(word: str) -> float | None:
+    if word == "mille":
+        return 1000.0
+    if word.startswith("mille"):
+        rest = word[5:]
+        if not rest:
+            return 1000.0
+        parsed = _italian_under_1000_from_word(rest)
+        if parsed is not None:
+            return 1000.0 + parsed
+    mila_index = word.find("mila")
+    if mila_index > 0:
+        left = word[:mila_index]
+        right = word[mila_index + 4:]
+        left_value = _italian_under_1000_from_word(left)
+        if left_value is not None:
+            if not right:
+                return left_value * 1000
+            right_value = _italian_under_1000_from_word(right)
+            if right_value is not None:
+                return left_value * 1000 + right_value
+    return _italian_under_1000_from_word(word)
+
+
+def _tokenize_arithmetic(text: str) -> list[_ArithmeticToken]:
+    tokens: list[_ArithmeticToken] = []
+    for match in _ARITH_TOKEN_RE.finditer(text):
+        raw = match.group(0)
+        if raw[0].isdigit():
+            kind = "number"
+        elif raw.isalpha():
+            kind = "word"
+        else:
+            kind = "symbol"
+        tokens.append(
+            _ArithmeticToken(
+                raw=raw,
+                norm=_normalize_arithmetic_word(raw) if kind == "word" else raw,
+                start=match.start(),
+                end=match.end(),
+                kind=kind,
+            )
+        )
+    return tokens
+
+
+def _only_arithmetic_space(text: str, end: int, start: int) -> bool:
+    return text[end:start].strip() == ""
+
+
+def _parse_arithmetic_number_token(raw: str) -> float | None:
+    if re.fullmatch(r"\d{1,3}(?:\.\d{3})+", raw):
+        return float(raw.replace(".", ""))
+    if re.fullmatch(r"\d+(?:,\d+)?", raw):
+        return float(raw.replace(",", "."))
+    if re.fullmatch(r"\d+(?:\.\d+)?", raw):
+        return float(raw)
+    return None
+
+
+def _parse_arithmetic_number(
+    tokens: list[_ArithmeticToken],
+    index: int,
+    text: str,
+) -> _ParsedNumber | None:
+    token = tokens[index]
+    if token.kind == "number":
+        value = _parse_arithmetic_number_token(token.raw)
+        if value is None:
+            return None
+        next_token = tokens[index + 1] if index + 1 < len(tokens) else None
+        if next_token and next_token.start == token.end and next_token.kind == "word":
+            return None
+        return _ParsedNumber(value, index + 1, token.start, token.end, True)
+    if token.kind != "word":
+        return None
+    total = 0.0
+    current = 0.0
+    pos = index
+    consumed = False
+    finish = token.end
+    while pos < len(tokens):
+        item = tokens[pos]
+        if item.kind != "word":
+            break
+        if pos > index:
+            previous = tokens[pos - 1]
+            if not _only_arithmetic_space(text, previous.end, item.start):
+                break
+        word = item.norm
+        if word in _ARITH_SCALES:
+            scale = _ARITH_SCALES[word]
+            count = current if current else 1.0
+            total += count * scale
+            current = 0.0
+            consumed = True
+            finish = item.end
+            pos += 1
+            continue
+        value: float | None = None
+        if word == "un":
+            next_token = tokens[pos + 1] if pos + 1 < len(tokens) else None
+            if (
+                next_token
+                and next_token.kind == "word"
+                and _only_arithmetic_space(text, item.end, next_token.start)
+                and next_token.norm in _ARITH_SCALES
+            ):
+                value = 1.0
+        else:
+            value = _italian_word_value(word)
+        if value is None:
+            break
+        current += value
+        consumed = True
+        finish = item.end
+        pos += 1
+    if not consumed:
+        return None
+    return _ParsedNumber(total + current, pos, token.start, finish, False)
+
+
+def _parse_arithmetic_operator(
+    tokens: list[_ArithmeticToken],
+    index: int,
+    text: str,
+) -> tuple[str, int, int] | None:
+    token = tokens[index]
+    if token.kind == "symbol":
+        if token.raw == "+":
+            op = "+"
+        elif token.raw == "-":
+            op = "-"
+        elif token.raw in ("*", "×"):
+            op = "*"
+        elif token.raw in ("/", "÷"):
+            op = "/"
+        else:
+            return None
+        return op, index + 1, token.end
+    if token.kind != "word":
+        return None
+    word = token.norm
+    if word == "piu":
+        return "+", index + 1, token.end
+    if word == "meno":
+        return "-", index + 1, token.end
+    if word in ("per", "volte"):
+        return "*", index + 1, token.end
+    if word in ("diviso", "fratto"):
+        next_token = tokens[index + 1] if index + 1 < len(tokens) else None
+        if (
+            word == "diviso"
+            and next_token
+            and next_token.kind == "word"
+            and next_token.norm == "per"
+            and _only_arithmetic_space(text, token.end, next_token.start)
+        ):
+            return "/", index + 2, next_token.end
+        return "/", index + 1, token.end
+    if word in ("moltiplicato", "moltiplicata"):
+        next_token = tokens[index + 1] if index + 1 < len(tokens) else None
+        if (
+            next_token
+            and next_token.kind == "word"
+            and next_token.norm == "per"
+            and _only_arithmetic_space(text, token.end, next_token.start)
+        ):
+            return "*", index + 2, next_token.end
+        return "*", index + 1, token.end
+    if token.raw in ("x", "X"):
+        return "*", index + 1, token.end
+    return None
+
+
+def _parse_arithmetic_connector(
+    tokens: list[_ArithmeticToken],
+    index: int,
+    text: str,
+) -> tuple[int, int] | None:
+    token = tokens[index]
+    if token.kind == "symbol" and token.raw == "=":
+        return index + 1, token.end
+    if token.kind != "word":
+        return None
+    raw_lower = token.raw.lower()
+    word = token.norm
+    end_index = index + 1
+    finish = token.end
+
+    def consume_word(expected: str) -> bool:
+        nonlocal end_index, finish
+        if end_index >= len(tokens):
+            return False
+        next_token = tokens[end_index]
+        if (
+            next_token.kind == "word"
+            and next_token.norm == expected
+            and _only_arithmetic_space(text, finish, next_token.start)
+        ):
+            end_index += 1
+            finish = next_token.end
+            return True
+        return False
+
+    if word in ("uguale", "uguali", "equivale", "equivalgono"):
+        consume_word("a")
+        return end_index, finish
+    if word in ("e", "da"):
+        if raw_lower in ("è", "dà"):
+            return end_index, finish
+        if word == "e" and end_index < len(tokens):
+            next_token = tokens[end_index]
+            if (
+                next_token.kind == "word"
+                and next_token.norm in ("uguale", "uguali")
+                and _only_arithmetic_space(text, finish, next_token.start)
+            ):
+                end_index += 1
+                finish = next_token.end
+                consume_word("a")
+                return end_index, finish
+        return None
+    if word in ("fa", "fanno", "sono", "risulta", "risultano", "vale"):
+        return end_index, finish
+    return None
+
+
+def _format_arithmetic_digits(value: float) -> str:
+    if value == int(value):
+        return str(int(value))
+    rounded = round(value, 9)
+    text = f"{rounded:.9f}".rstrip("0").rstrip(".")
+    return text.replace(".", ",")
+
+
+def _fix_italian_arithmetic(text: str, complete: bool) -> str:
+    tokens = _tokenize_arithmetic(text)
+    if not tokens:
+        return text
+    replacements: list[tuple[int, int, str]] = []
+    index = 0
+    while index < len(tokens):
+        left = _parse_arithmetic_number(tokens, index, text)
+        if left is None:
+            index += 1
+            continue
+        cursor = left.end_index
+        if cursor >= len(tokens) or not _only_arithmetic_space(text, left.finish, tokens[cursor].start):
+            index = left.end_index
+            continue
+        operator = _parse_arithmetic_operator(tokens, cursor, text)
+        if (
+            operator is None
+            or operator[1] >= len(tokens)
+            or not _only_arithmetic_space(text, operator[2], tokens[operator[1]].start)
+        ):
+            index = left.end_index
+            continue
+        right = _parse_arithmetic_number(tokens, operator[1], text)
+        if right is None:
+            index = left.end_index
+            continue
+        cursor = right.end_index
+        if cursor >= len(tokens) or not _only_arithmetic_space(text, right.finish, tokens[cursor].start):
+            index = left.end_index
+            continue
+        connector = _parse_arithmetic_connector(tokens, cursor, text)
+        if (
+            connector is None
+            or connector[0] >= len(tokens)
+            or not _only_arithmetic_space(text, connector[1], tokens[connector[0]].start)
+        ):
+            index = left.end_index
+            continue
+        result = _parse_arithmetic_number(tokens, connector[0], text)
+        if result is None:
+            index = left.end_index
+            continue
+        if not complete and result.finish == len(text):
+            index = result.end_index
+            continue
+        if operator[0] == "+":
+            expected = left.value + right.value
+        elif operator[0] == "-":
+            expected = left.value - right.value
+        elif operator[0] == "*":
+            expected = left.value * right.value
+        elif right.value == 0:
+            index = result.end_index
+            continue
+        else:
+            expected = left.value / right.value
+        if expected != expected or expected in (float("inf"), float("-inf")):
+            index = result.end_index
+            continue
+        delta = abs(result.value - expected)
+        tolerance = max(1e-9, abs(expected) * 1e-9)
+        if delta <= tolerance:
+            index = result.end_index
+            continue
+        replacement: str | None = None
+        if result.is_digits:
+            replacement = _format_arithmetic_digits(expected)
+        elif expected == int(expected) and abs(expected) <= 1_000_000_000:
+            replacement = italian_cardinal(int(expected))
+        if replacement is None:
+            index = result.end_index
+            continue
+        source = text[result.start:result.finish]
+        replacements.append((result.start, result.finish, _match_case(source, replacement)))
+        index = result.end_index
+    if not replacements:
+        return text
+    parts: list[str] = []
+    last = 0
+    for start, end, replacement in replacements:
+        parts.append(text[last:start])
+        parts.append(replacement)
+        last = end
+    parts.append(text[last:])
+    return "".join(parts)
+
+
 def _fix_accents(text: str) -> str:
     def replace_match(match: re.Match[str]) -> str:
         source = match.group(0)
@@ -477,5 +919,6 @@ def normalize_italian_text(text: str, *, complete: bool = True) -> str:
     masked = _space_text(masked)
     masked = _fix_accents(masked)
     masked = _replace_english_numbers(masked, complete)
+    masked = _fix_italian_arithmetic(masked, complete)
     masked = _space_text(masked)
     return _restore_tokens(masked, tokens)

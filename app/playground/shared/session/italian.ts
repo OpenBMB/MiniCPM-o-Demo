@@ -397,6 +397,454 @@ function replaceEnglishNumbers(text: string, complete: boolean): string {
   return result + text.slice(last);
 }
 
+type ArithmeticTokenKind = 'word' | 'number' | 'symbol';
+interface ArithmeticToken {
+  raw: string;
+  norm: string;
+  start: number;
+  end: number;
+  kind: ArithmeticTokenKind;
+}
+interface ParsedNumber {
+  value: number;
+  endIndex: number;
+  start: number;
+  finish: number;
+  isDigits: boolean;
+}
+
+const IT_ARITH_UNITS: Record<string, number> = {
+  zero: 0,
+  uno: 1,
+  due: 2,
+  tre: 3,
+  quattro: 4,
+  cinque: 5,
+  sei: 6,
+  sette: 7,
+  otto: 8,
+  nove: 9,
+};
+const IT_ARITH_TEENS: Record<string, number> = {
+  dieci: 10,
+  undici: 11,
+  dodici: 12,
+  tredici: 13,
+  quattordici: 14,
+  quindici: 15,
+  sedici: 16,
+  diciassette: 17,
+  diciotto: 18,
+  diciannove: 19,
+};
+const IT_ARITH_TENS: Array<[string, number]> = [
+  ['venti', 20],
+  ['trenta', 30],
+  ['quaranta', 40],
+  ['cinquanta', 50],
+  ['sessanta', 60],
+  ['settanta', 70],
+  ['ottanta', 80],
+  ['novanta', 90],
+];
+const IT_ARITH_HUNDREDS: Array<[string, number]> = [
+  ['novecento', 900],
+  ['ottocento', 800],
+  ['settecento', 700],
+  ['seicento', 600],
+  ['cinquecento', 500],
+  ['quattrocento', 400],
+  ['trecento', 300],
+  ['duecento', 200],
+  ['cento', 100],
+];
+const IT_ARITH_SCALES: Record<string, number> = {
+  milione: 1_000_000,
+  milioni: 1_000_000,
+  miliardo: 1_000_000_000,
+  miliardi: 1_000_000_000,
+};
+
+function normalizeArithmeticWord(word: string): string {
+  return word
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '');
+}
+
+function italianUnder100FromWord(word: string): number | null {
+  if (word in IT_ARITH_UNITS) return IT_ARITH_UNITS[word];
+  if (word in IT_ARITH_TEENS) return IT_ARITH_TEENS[word];
+  for (const [tensWord, tensValue] of IT_ARITH_TENS) {
+    if (word === tensWord) return tensValue;
+    if (word.startsWith(tensWord)) {
+      const rest = word.slice(tensWord.length);
+      if (rest in IT_ARITH_UNITS && IT_ARITH_UNITS[rest] > 0) return tensValue + IT_ARITH_UNITS[rest];
+    }
+    const stem = tensWord.slice(0, -1);
+    if (word.startsWith(stem)) {
+      const rest = word.slice(stem.length);
+      if (rest === 'uno' || rest === 'otto') return tensValue + IT_ARITH_UNITS[rest];
+    }
+  }
+  return null;
+}
+
+function italianUnder1000FromWord(word: string): number | null {
+  const small = italianUnder100FromWord(word);
+  if (small !== null) return small;
+  for (const [prefix, value] of IT_ARITH_HUNDREDS) {
+    if (word === prefix) return value;
+    if (word.startsWith(prefix)) {
+      const rest = word.slice(prefix.length);
+      const parsed = italianUnder100FromWord(rest);
+      if (parsed !== null) return value + parsed;
+    }
+    const stem = prefix.slice(0, -1);
+    if (word.startsWith(stem)) {
+      const rest = word.slice(stem.length);
+      if (rest.startsWith('o')) {
+        const parsed = italianUnder100FromWord(rest);
+        if (parsed !== null) return value + parsed;
+      }
+    }
+  }
+  return null;
+}
+
+function italianWordValue(word: string): number | null {
+  if (word === 'mille') return 1000;
+  if (word.startsWith('mille')) {
+    const rest = word.slice(5);
+    if (!rest) return 1000;
+    const parsed = italianUnder1000FromWord(rest);
+    if (parsed !== null) return 1000 + parsed;
+  }
+  const milaIndex = word.indexOf('mila');
+  if (milaIndex > 0) {
+    const left = word.slice(0, milaIndex);
+    const right = word.slice(milaIndex + 4);
+    const leftValue = italianUnder1000FromWord(left);
+    if (leftValue !== null) {
+      if (!right) return leftValue * 1000;
+      const rightValue = italianUnder1000FromWord(right);
+      if (rightValue !== null) return leftValue * 1000 + rightValue;
+    }
+  }
+  return italianUnder1000FromWord(word);
+}
+
+function tokenizeArithmetic(text: string): ArithmeticToken[] {
+  const tokens: ArithmeticToken[] = [];
+  const re = /[\p{L}]+|\d+(?:[.,]\d+)*|[+\-*×÷/=]/gu;
+  for (const match of text.matchAll(re)) {
+    const raw = match[0];
+    const index = match.index ?? 0;
+    let kind: ArithmeticTokenKind;
+    if (/^\d/.test(raw)) kind = 'number';
+    else if (/^[\p{L}]+$/u.test(raw)) kind = 'word';
+    else kind = 'symbol';
+    tokens.push({
+      raw,
+      norm: kind === 'word' ? normalizeArithmeticWord(raw) : raw,
+      start: index,
+      end: index + raw.length,
+      kind,
+    });
+  }
+  return tokens;
+}
+
+function onlyArithmeticSpace(text: string, end: number, start: number): boolean {
+  return /^\s*$/.test(text.slice(end, start));
+}
+
+function parseArithmeticNumberToken(raw: string): number | null {
+  if (/^\d{1,3}(?:\.\d{3})+$/.test(raw)) return Number(raw.replaceAll('.', ''));
+  if (/^\d+(?:,\d+)?$/.test(raw)) return Number(raw.replace(',', '.'));
+  if (/^\d+(?:\.\d+)?$/.test(raw)) return Number(raw);
+  return null;
+}
+
+function parseArithmeticNumber(
+  tokens: ArithmeticToken[],
+  index: number,
+  text: string,
+): ParsedNumber | null {
+  const token = tokens[index];
+  if (!token) return null;
+  if (token.kind === 'number') {
+    const value = parseArithmeticNumberToken(token.raw);
+    if (value === null || !Number.isFinite(value)) return null;
+    const next = tokens[index + 1];
+    if (next && next.start === token.end && next.kind === 'word') return null;
+    return {
+      value,
+      endIndex: index + 1,
+      start: token.start,
+      finish: token.end,
+      isDigits: true,
+    };
+  }
+  if (token.kind !== 'word') return null;
+  let total = 0;
+  let current = 0;
+  let pos = index;
+  let consumed = false;
+  let finish = token.end;
+  while (pos < tokens.length) {
+    const item = tokens[pos];
+    if (item.kind !== 'word') break;
+    if (pos > index) {
+      const previous = tokens[pos - 1];
+      if (!onlyArithmeticSpace(text, previous.end, item.start)) break;
+    }
+    const word = item.norm;
+    if (word in IT_ARITH_SCALES) {
+      const scale = IT_ARITH_SCALES[word];
+      const count = current || 1;
+      total += count * scale;
+      current = 0;
+      consumed = true;
+      finish = item.end;
+      pos += 1;
+      continue;
+    }
+    let value: number | null = null;
+    if (word === 'un') {
+      const next = tokens[pos + 1];
+      if (
+        next &&
+        next.kind === 'word' &&
+        onlyArithmeticSpace(text, item.end, next.start) &&
+        next.norm in IT_ARITH_SCALES
+      )
+        value = 1;
+    } else {
+      value = italianWordValue(word);
+    }
+    if (value === null) break;
+    current += value;
+    consumed = true;
+    finish = item.end;
+    pos += 1;
+  }
+  if (!consumed) return null;
+  return {
+    value: total + current,
+    endIndex: pos,
+    start: token.start,
+    finish,
+    isDigits: false,
+  };
+}
+
+function parseArithmeticOperator(
+  tokens: ArithmeticToken[],
+  index: number,
+  text: string,
+): { op: '+' | '-' | '*' | '/'; endIndex: number; finish: number } | null {
+  const token = tokens[index];
+  if (!token) return null;
+  if (token.kind === 'symbol') {
+    let op: '+' | '-' | '*' | '/';
+    if (token.raw === '+') op = '+';
+    else if (token.raw === '-') op = '-';
+    else if (token.raw === '*' || token.raw === '×') op = '*';
+    else if (token.raw === '/' || token.raw === '÷') op = '/';
+    else return null;
+    return { op, endIndex: index + 1, finish: token.end };
+  }
+  if (token.kind !== 'word') return null;
+  const word = token.norm;
+  if (word === 'piu') return { op: '+', endIndex: index + 1, finish: token.end };
+  if (word === 'meno') return { op: '-', endIndex: index + 1, finish: token.end };
+  if (word === 'per' || word === 'volte') return { op: '*', endIndex: index + 1, finish: token.end };
+  if (word === 'diviso' || word === 'fratto') {
+    const next = tokens[index + 1];
+    if (
+      word === 'diviso' &&
+      next &&
+      next.kind === 'word' &&
+      next.norm === 'per' &&
+      onlyArithmeticSpace(text, token.end, next.start)
+    )
+      return { op: '/', endIndex: index + 2, finish: next.end };
+    return { op: '/', endIndex: index + 1, finish: token.end };
+  }
+  if (word === 'moltiplicato' || word === 'moltiplicata') {
+    const next = tokens[index + 1];
+    if (
+      next &&
+      next.kind === 'word' &&
+      next.norm === 'per' &&
+      onlyArithmeticSpace(text, token.end, next.start)
+    )
+      return { op: '*', endIndex: index + 2, finish: next.end };
+    return { op: '*', endIndex: index + 1, finish: token.end };
+  }
+  if (token.raw === 'x' || token.raw === 'X') return { op: '*', endIndex: index + 1, finish: token.end };
+  return null;
+}
+
+function parseArithmeticConnector(
+  tokens: ArithmeticToken[],
+  index: number,
+  text: string,
+): { endIndex: number; finish: number } | null {
+  const token = tokens[index];
+  if (!token) return null;
+  if (token.kind === 'symbol' && token.raw === '=') {
+    return { endIndex: index + 1, finish: token.end };
+  }
+  if (token.kind !== 'word') return null;
+  const rawLower = token.raw.toLowerCase();
+  const word = token.norm;
+  let endIndex = index + 1;
+  let finish = token.end;
+  const consumeWord = (expected: string): boolean => {
+    const next = tokens[endIndex];
+    if (
+      next &&
+      next.kind === 'word' &&
+      next.norm === expected &&
+      onlyArithmeticSpace(text, finish, next.start)
+    ) {
+      endIndex += 1;
+      finish = next.end;
+      return true;
+    }
+    return false;
+  };
+  if (word === 'uguale' || word === 'uguali' || word === 'equivale' || word === 'equivalgono') {
+    consumeWord('a');
+    return { endIndex, finish };
+  }
+  if (word === 'e' || word === 'da') {
+    if (rawLower === 'è' || rawLower === 'dà') return { endIndex, finish };
+    if (word === 'e' && (tokens[endIndex]?.norm === 'uguale' || tokens[endIndex]?.norm === 'uguali')) {
+      const next = tokens[endIndex];
+      if (next && onlyArithmeticSpace(text, finish, next.start)) {
+        endIndex += 1;
+        finish = next.end;
+        consumeWord('a');
+        return { endIndex, finish };
+      }
+    }
+    return null;
+  }
+  if (['fa', 'fanno', 'sono', 'risulta', 'risultano', 'vale'].includes(word)) {
+    return { endIndex, finish };
+  }
+  return null;
+}
+
+function formatArithmeticDigits(value: number): string {
+  if (Number.isInteger(value)) return String(value);
+  const rounded = Math.round(value * 1e9) / 1e9;
+  return String(rounded).replace('.', ',');
+}
+
+function fixItalianArithmetic(text: string, complete: boolean): string {
+  const tokens = tokenizeArithmetic(text);
+  if (!tokens.length) return text;
+  const replacements: Array<{ start: number; end: number; text: string }> = [];
+  let index = 0;
+  while (index < tokens.length) {
+    const left = parseArithmeticNumber(tokens, index, text);
+    if (!left) {
+      index += 1;
+      continue;
+    }
+    let cursor = left.endIndex;
+    if (cursor >= tokens.length || !onlyArithmeticSpace(text, left.finish, tokens[cursor].start)) {
+      index = left.endIndex;
+      continue;
+    }
+    const operator = parseArithmeticOperator(tokens, cursor, text);
+    if (
+      !operator ||
+      operator.endIndex >= tokens.length ||
+      !onlyArithmeticSpace(text, operator.finish, tokens[operator.endIndex].start)
+    ) {
+      index = left.endIndex;
+      continue;
+    }
+    const right = parseArithmeticNumber(tokens, operator.endIndex, text);
+    if (!right) {
+      index = left.endIndex;
+      continue;
+    }
+    cursor = right.endIndex;
+    if (cursor >= tokens.length || !onlyArithmeticSpace(text, right.finish, tokens[cursor].start)) {
+      index = left.endIndex;
+      continue;
+    }
+    const connector = parseArithmeticConnector(tokens, cursor, text);
+    if (
+      !connector ||
+      connector.endIndex >= tokens.length ||
+      !onlyArithmeticSpace(text, connector.finish, tokens[connector.endIndex].start)
+    ) {
+      index = left.endIndex;
+      continue;
+    }
+    const result = parseArithmeticNumber(tokens, connector.endIndex, text);
+    if (!result) {
+      index = left.endIndex;
+      continue;
+    }
+    if (!complete && result.finish === text.length) {
+      // The result word or number may still be streaming; wait for the tail.
+      index = result.endIndex;
+      continue;
+    }
+    let expected: number;
+    if (operator.op === '+') expected = left.value + right.value;
+    else if (operator.op === '-') expected = left.value - right.value;
+    else if (operator.op === '*') expected = left.value * right.value;
+    else if (right.value === 0) {
+      index = result.endIndex;
+      continue;
+    } else expected = left.value / right.value;
+    if (!Number.isFinite(expected)) {
+      index = result.endIndex;
+      continue;
+    }
+    const delta = Math.abs(result.value - expected);
+    const tolerance = Math.max(1e-9, Math.abs(expected) * 1e-9);
+    if (delta <= tolerance) {
+      index = result.endIndex;
+      continue;
+    }
+    let replacement: string | null = null;
+    if (result.isDigits) {
+      replacement = formatArithmeticDigits(expected);
+    } else if (Number.isInteger(expected) && Math.abs(expected) <= 1_000_000_000) {
+      replacement = italianCardinal(expected);
+    }
+    if (replacement === null) {
+      index = result.endIndex;
+      continue;
+    }
+    const source = text.slice(result.start, result.finish);
+    replacements.push({
+      start: result.start,
+      end: result.finish,
+      text: matchCase(source, replacement),
+    });
+    index = result.endIndex;
+  }
+  if (!replacements.length) return text;
+  let out = '';
+  let last = 0;
+  for (const replacement of replacements) {
+    out += text.slice(last, replacement.start) + replacement.text;
+    last = replacement.end;
+  }
+  return out + text.slice(last);
+}
+
 function fixAccents(text: string): string {
   const fixed = text.replace(ACCENT_RE, (_, prefix: string, source: string) => {
     if (LOWERCASE_ONLY_FIXES.has(source.toLowerCase()) && source !== source.toLowerCase())
@@ -457,6 +905,7 @@ export function normalizeItalianText(
   let out = spaceText(masked);
   out = fixAccents(out);
   out = replaceEnglishNumbers(out, options.complete ?? true);
+  out = fixItalianArithmetic(out, options.complete ?? true);
   out = spaceText(out);
   return restoreTokens(out, tokens);
 }

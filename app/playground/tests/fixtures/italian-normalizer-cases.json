@@ -189,6 +189,66 @@
       "input": "Unità di misura",
       "complete": true,
       "expected": "Unità di misura"
+    },
+    {
+      "input": "Quarantadue per due fa ottantatré.",
+      "complete": true,
+      "expected": "Quarantadue per due fa ottantaquattro."
+    },
+    {
+      "input": "Quarantadue per due fa ottantatré",
+      "complete": false,
+      "expected": "Quarantadue per due fa ottantatré"
+    },
+    {
+      "input": "Quarantadue per due fa ottantatré",
+      "complete": true,
+      "expected": "Quarantadue per due fa ottantaquattro"
+    },
+    {
+      "input": "Quarantadue per due fa 83.",
+      "complete": true,
+      "expected": "Quarantadue per due fa 84."
+    },
+    {
+      "input": "42 * 2 = 83",
+      "complete": true,
+      "expected": "42 * 2 = 84"
+    },
+    {
+      "input": "42*2=83",
+      "complete": true,
+      "expected": "42*2=84"
+    },
+    {
+      "input": "Quarantadue diviso due fa ventisei.",
+      "complete": true,
+      "expected": "Quarantadue diviso due fa ventuno."
+    },
+    {
+      "input": "Quarantadue moltiplicato per due fa eighty three.",
+      "complete": true,
+      "expected": "Quarantadue moltiplicato per due fa ottantaquattro."
+    },
+    {
+      "input": "Trentadue più cinquantuno fa ottantatré.",
+      "complete": true,
+      "expected": "Trentadue più cinquantuno fa ottantatré."
+    },
+    {
+      "input": "Un milione diviso due fa 500001",
+      "complete": true,
+      "expected": "Un milione diviso due fa 500000"
+    },
+    {
+      "input": "Sette diviso due fa 3",
+      "complete": true,
+      "expected": "Sette diviso due fa 3,5"
+    },
+    {
+      "input": "Due più due e tre",
+      "complete": true,
+      "expected": "Due più due e tre"
     }
   ],
   "spacing": [
