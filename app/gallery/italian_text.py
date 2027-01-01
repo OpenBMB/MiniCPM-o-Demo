@@ -1164,6 +1164,24 @@ def _space_text(text: str) -> str:
     return text
 
 
+_WORD_CHAR_RE = re.compile(r"[^\W_]")
+
+
+def join_italian_chunks(previous: str, next_fragment: str) -> str:
+    """Join streamed fragments, restoring a missing leading word space."""
+    if not previous:
+        return next_fragment
+    if not next_fragment:
+        return previous
+    last = previous[-1]
+    first = next_fragment[0]
+    if not _WORD_CHAR_RE.match(last) or not _WORD_CHAR_RE.match(first):
+        return previous + next_fragment
+    if last.isdigit() and first.isdigit():
+        return previous + next_fragment
+    return f"{previous} {next_fragment}"
+
+
 def normalize_italian_spacing(text: str) -> str:
     """NFC, whitespace and punctuation spacing without touching words."""
     text = unicodedata.normalize("NFC", text)

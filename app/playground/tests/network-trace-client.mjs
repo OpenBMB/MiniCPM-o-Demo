@@ -75,6 +75,18 @@ assert.equal(tracedCursor, baselinePlayer.nextTime, 'tracing preserves the playb
 player.stop();
 assert.ok(trace.events.some(e => e.event === 'playback_timeline_clear' && e.reason === 'session_stop'));
 baselinePlayer.stop();
+
+const immediatePlayer = new AudioPlayer({ outputSampleRate: 24000, getPlaybackDelayMs: () => 60000 });
+immediatePlayer.init();
+immediatePlayer.beginTurn();
+FakeAudioContext.current.currentTime = 5;
+immediatePlayer.playChunk(audio, 20);
+assert.equal(immediatePlayer.playing, false, 'queued chunk waits for the playback delay by default');
+assert.equal(immediatePlayer.startPending(), true, 'startPending bypasses the playback delay');
+assert.equal(immediatePlayer.playing, true, 'buffered chunk starts immediately');
+assert.ok(immediatePlayer.nextTime > 5, 'immediate playback advances the timeline');
+assert.equal(immediatePlayer.startPending(), false, 'startPending is a no-op once playing');
+immediatePlayer.stop();
 console.log('network trace client checks passed');
 
 let observerInstance;

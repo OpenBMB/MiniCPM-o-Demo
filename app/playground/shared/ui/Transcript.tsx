@@ -13,7 +13,10 @@ import {
   type LucideIcon,
 } from 'lucide-react';
 import type { TimelineItem } from '../session/types';
+import { sentenceFinished } from '../session/conversation';
 import { t } from '../i18n';
+
+export { sentenceFinished } from '../session/conversation';
 
 type ToolItem = Extract<TimelineItem, { kind: 'tool' }>;
 
@@ -102,11 +105,6 @@ function ToolRow({ item, onFocusCard }: { item: ToolItem; onFocusCard?: (id: str
 }
 
 type AudioGapItem = Extract<TimelineItem, { kind: 'audio_gap' }>;
-
-/** 一句话是否已经说完（以句末标点结尾）。没说完时，中间插进来的工具调用不打断这句话。 */
-export function sentenceFinished(text: string) {
-  return /[。！？!?…]["'”’」』）)]*\s*$|[.](?:["'”’)]*)\s*$/.test(text);
-}
 
 function AudioGapMarker({ item }: { item: AudioGapItem }) {
   return (

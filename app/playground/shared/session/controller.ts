@@ -24,7 +24,12 @@ import {
 import { loadConversationPresets, type PresetLoadMode } from './presets';
 import { base64 } from '../media/files';
 import { BinaryWsMedia } from '../media/binary-ws';
-import { normalizeItalianSpacing, normalizeItalianText } from './italian';
+import {
+  joinItalianChunks,
+  normalizeItalianSpacing,
+  normalizeItalianText,
+  takeItalianSpeechChunks,
+} from './italian';
 import {
   applicationUrl,
   apiTarget,
@@ -368,6 +373,7 @@ export class SessionController {
   private italianSpeechQueue: Promise<void> = Promise.resolve();
   private italianSpeechGeneration = 0;
   private italianSpeechPending = 0;
+  private italianModelEnded = false;
   private useItalianSpeech() {
     return getLang() === 'it';
   }
@@ -380,31 +386,24 @@ export class SessionController {
     this.italianSpeechAbort = undefined;
     this.italianSpeechQueue = Promise.resolve();
     this.italianSpeechPending = 0;
+    this.italianModelEnded = false;
   }
   private queueItalianSpeech(text: string) {
     if (!text) return;
-    // Fix punctuation spacing as text arrives so missing spaces between
-    // streamed fragments cannot hide a sentence boundary.
-    this.italianSpeechBuffer = normalizeItalianSpacing(this.italianSpeechBuffer + text);
-    for (;;) {
-      const sentence = /^([\s\S]*?[.!?…]+[)\]”"']?)(?=\s|$)/.exec(this.italianSpeechBuffer);
-      const clause = /^([\s\S]{30,}?[,;:]+)(?=\s|$)/.exec(this.italianSpeechBuffer);
-      const match = sentence && (!clause || sentence[0].length <= clause[0].length) ? sentence : clause;
-      if (!match) break;
-      this.italianSpeechBuffer = this.italianSpeechBuffer.slice(match[0].length);
-      this.enqueueItalianSpeech(normalizeItalianText(match[1].trim(), { complete: true }));
-    }
-    while (this.italianSpeechBuffer.length > 220) {
-      const cut = this.italianSpeechBuffer.lastIndexOf(' ', 220);
-      const end = cut > 80 ? cut : 220;
-      const piece = this.italianSpeechBuffer.slice(0, end).trim();
-      this.italianSpeechBuffer = this.italianSpeechBuffer.slice(end);
-      this.enqueueItalianSpeech(normalizeItalianText(piece, { complete: true }));
+    // Restore missing word spaces between streamed fragments, then fix
+    // punctuation spacing so clause boundaries stay detectable.
+    const joined = normalizeItalianSpacing(
+      joinItalianChunks(this.italianSpeechBuffer, text),
+    );
+    const { chunks, rest } = takeItalianSpeechChunks(joined);
+    this.italianSpeechBuffer = rest;
+    for (const chunk of chunks) {
+      this.enqueueItalianSpeech(normalizeItalianText(chunk, { complete: true }));
     }
     clearTimeout(this.italianSpeechTimer);
     this.italianSpeechTimer = undefined;
-    if (this.italianSpeechBuffer.trim())
-      this.italianSpeechTimer = setTimeout(() => this.flushItalianSpeech(), 4000);
+    if (this.italianSpeechBuffer)
+      this.italianSpeechTimer = setTimeout(() => this.flushItalianSpeech(), 2500);
   }
   private flushItalianSpeech() {
     clearTimeout(this.italianSpeechTimer);
@@ -414,6 +413,10 @@ export class SessionController {
     this.enqueueItalianSpeech(text);
   }
   private maybeEndItalianTurn() {
+    // Keep the player's turn open while the model is still streaming text so
+    // later TTS chunks continue the same playback timeline without paying the
+    // initial playback delay again between phrases.
+    if (!this.italianModelEnded) return;
     if (
       this.italianSpeechBuffer.trim() ||
       this.italianSpeechTimer ||
@@ -490,6 +493,9 @@ export class SessionController {
         const pcm = new Float32Array(resampleAudio(decoded.getChannelData(0), decoded.sampleRate, 24000));
         if (!player.turnActive) player.beginTurn();
         player.playChunk(base64(pcm.buffer), performance.now(), {});
+        // KittenTTS runs locally, so skip the network jitter delay and start
+        // the first buffered phrase right away.
+        player.startPending?.();
       } catch (error) {
         if ((error as Error)?.name !== 'AbortError' && generation === this.italianSpeechGeneration)
           this.log('TTS', messageOf(error));
@@ -660,7 +666,7 @@ export class SessionController {
     let timelineText = text;
     if (id) {
       if (italian) {
-        this.currentSpeechRaw += text;
+        this.currentSpeechRaw = joinItalianChunks(this.currentSpeechRaw, text);
         // Normalize the full reply so words/numbers split across model chunks
         // are still handled, then emit only the incremental delta to timeline.
         const normalized = normalizeItalianText(this.currentSpeechRaw, { complete: final });
@@ -696,6 +702,7 @@ export class SessionController {
     const italian = this.useItalianSpeech();
     if (endTurn) {
       if (italian && active) {
+        this.italianModelEnded = true;
         this.flushItalianSpeech();
         this.maybeEndItalianTurn();
       } else {
@@ -713,7 +720,10 @@ export class SessionController {
       recorder?.addSubtitleUnit?.(text);
       if (active) {
         this.speech(text, false, metadata?.unitIndex, metadata?.inputId);
-        if (italian) this.queueItalianSpeech(text);
+        if (italian) {
+          this.italianModelEnded = false;
+          this.queueItalianSpeech(text);
+        }
       }
     }
     if (audio && !italian) {
@@ -900,7 +910,7 @@ export class SessionController {
         : '';
     this.patchUnit(index, (unit) => ({
       ...unit,
-      spoken: unit.spoken + text,
+      spoken: this.useItalianSpeech() ? joinItalianChunks(unit.spoken, text) : unit.spoken + text,
       // listen 只在这个 Unit 还没说话时记；说话的 Unit 结束一轮记 turn_eos，否则记 slot_end（卡片上只显示 speak）
       spokenReason: listen
         ? unit.spoken || (unit.spokenReason && unit.spokenReason !== 'listen') ? unit.spokenReason : 'listen'
@@ -1005,7 +1015,11 @@ export class SessionController {
       }
       case 'response.spoken.delta': {
         const text = textFromSteps(event.steps);
-        if (text) this.patchUnit(index, (unit) => ({ ...unit, spoken: unit.spoken + text }));
+        if (text)
+          this.patchUnit(index, (unit) => ({
+            ...unit,
+            spoken: this.useItalianSpeech() ? joinItalianChunks(unit.spoken, text) : unit.spoken + text,
+          }));
         break;
       }
       case 'response.spoken.end':

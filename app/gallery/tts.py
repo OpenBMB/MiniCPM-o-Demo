@@ -1,10 +1,10 @@
-"""Minimal Italian TTS endpoint backed by KittenTTS 2 Nano (ONNX).
+"""Minimal Italian TTS endpoint backed by KittenTTS 2 Mini (ONNX).
 
 Used by the web app as a pronunciation fallback when the UI language is Italian:
 the model still returns Italian text, while the browser plays this WAV instead
 of the model's native talker audio.
 
-KittenTTS 2 Nano is Apache-2.0 licensed (KittenML); it runs locally on CPU with
+KittenTTS 2 Mini is Apache-2.0 licensed (KittenML); it runs locally on CPU with
 onnxruntime and the bundled espeak-ng Italian phonemizer.
 """
 
@@ -29,10 +29,24 @@ logger = logging.getLogger("gallery.tts")
 MAX_TEXT_CHARS = 2000
 TTS_TIMEOUT_S = 30.0
 TTS_LOCK_TIMEOUT_S = 25.0
-DEFAULT_MODEL_DIR = "/opt/kitten-tts-2-nano"
-DEFAULT_VOICE = "Francesca"
+DEFAULT_MODEL_DIR = "/opt/kitten-tts-2-mini"
+DEFAULT_VOICE = "Giulia"
 SAMPLE_RATE = 24000
-VOICES = ("Francesca", "Alessandro", "Giorgio", "Davide")
+VOICES = (
+    "Giulia",
+    "Chiara",
+    "Marco",
+    "Luca",
+    "Eleanor",
+    "Martha",
+    "Serena",
+    "Iris",
+    "Grace",
+    "Edith",
+    "Diana",
+    "Otis",
+    "Vincent",
+)
 VOICE_BY_LOWER = {voice.lower(): voice for voice in VOICES}
 FADE_SECONDS = 0.006
 

@@ -1211,6 +1211,78 @@ function spaceText(text: string): string {
   return text;
 }
 
+/**
+ * Join a streamed fragment to the previous text.
+ *
+ * The model occasionally starts a new unit without the leading word space.
+ * Insert one between word characters, but never between two digits so split
+ * numbers stay intact.
+ */
+export function joinItalianChunks(previous: string, next: string): string {
+  if (!previous) return next;
+  if (!next) return previous;
+  const last = previous.charAt(previous.length - 1);
+  const first = next.charAt(0);
+  const wordChar = /[\p{L}\p{N}]/u;
+  if (!wordChar.test(last) || !wordChar.test(first)) return previous + next;
+  if (/\d/.test(last) && /\d/.test(first)) return previous + next;
+  return `${previous} ${next}`;
+}
+
+const ITALIAN_SPEECH_MIN_CHARS = 16;
+const ITALIAN_SPEECH_TARGET_CHARS = 44;
+const ITALIAN_SPEECH_PUNCTUATION_MAX_CHARS = 88;
+const ITALIAN_SPEECH_HARD_MAX_CHARS = 220;
+const ITALIAN_SPEECH_BREAK_RE = /(?:[.!?…]+|[,;:]+)[)\]”"']?(?=\s|$)/g;
+
+function wordBreakCut(text: string, target: number): number {
+  const before = text.lastIndexOf(' ', Math.min(target, text.length - 1));
+  if (before >= ITALIAN_SPEECH_MIN_CHARS) return before;
+  const after = text.indexOf(' ', target);
+  return after > 0 ? after : 0;
+}
+
+/**
+ * Split streamed Italian text into early, speakable TTS pieces.
+ *
+ * Prefers punctuation boundaries at or after a small minimum so a short
+ * greeting is merged with the next phrase instead of leaving a pause after it.
+ * Long unpunctuated text is cut at a word boundary near the target length;
+ * short trailing fragments stay buffered until the next model delta or the
+ * end-of-turn flush.
+ */
+export function takeItalianSpeechChunks(input: string): { chunks: string[]; rest: string } {
+  let buffer = input.trim();
+  const chunks: string[] = [];
+  while (buffer) {
+    ITALIAN_SPEECH_BREAK_RE.lastIndex = 0;
+    let punctuationCut = 0;
+    let match: RegExpExecArray | null;
+    while ((match = ITALIAN_SPEECH_BREAK_RE.exec(buffer))) {
+      const end = match.index + match[0].length;
+      if (end >= ITALIAN_SPEECH_MIN_CHARS) {
+        punctuationCut = end;
+        break;
+      }
+    }
+    let cut = 0;
+    if (punctuationCut > 0 && punctuationCut <= ITALIAN_SPEECH_PUNCTUATION_MAX_CHARS) {
+      cut = punctuationCut;
+    } else if (buffer.length >= ITALIAN_SPEECH_TARGET_CHARS) {
+      cut = wordBreakCut(buffer, ITALIAN_SPEECH_TARGET_CHARS);
+    }
+    if (!cut && buffer.length >= ITALIAN_SPEECH_HARD_MAX_CHARS) {
+      cut = buffer.lastIndexOf(' ', ITALIAN_SPEECH_HARD_MAX_CHARS);
+      if (!cut) cut = ITALIAN_SPEECH_HARD_MAX_CHARS;
+    }
+    if (!cut) break;
+    const piece = buffer.slice(0, cut).trim();
+    buffer = buffer.slice(cut).trimStart();
+    if (piece) chunks.push(piece);
+  }
+  return { chunks, rest: buffer.trim() };
+}
+
 /** NFC, whitespace and punctuation spacing without touching individual words. */
 export function normalizeItalianSpacing(input: string): string {
   const text = input.normalize('NFC');

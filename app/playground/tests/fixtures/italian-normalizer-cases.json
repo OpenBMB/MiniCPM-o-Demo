@@ -379,5 +379,63 @@
       "input": "Visita https://example.com/a,b?x=1.",
       "expected": "Visita https://example.com/a,b?x=1."
     }
+  ],
+  "joining": [
+    {
+      "parts": ["creato da", "ModelBest e", "OpenBMB."],
+      "expected": "creato da ModelBest e OpenBMB."
+    },
+    {
+      "parts": ["inglese", "to feed the", "wolf with one's own", "mouth."],
+      "expected": "inglese to feed the wolf with one's own mouth."
+    },
+    {
+      "parts": ["lupo o", "buon lavoro."],
+      "expected": "lupo o buon lavoro."
+    },
+    {
+      "parts": ["Ciao", ", come stai", "?"],
+      "expected": "Ciao, come stai?"
+    },
+    {
+      "parts": ["l'", "articolo"],
+      "expected": "l'articolo"
+    },
+    {
+      "parts": ["l", "'articolo"],
+      "expected": "l'articolo"
+    },
+    {
+      "parts": ["12", "34"],
+      "expected": "1234"
+    },
+    {
+      "parts": ["12", "volte"],
+      "expected": "12 volte"
+    },
+    {
+      "parts": ["", "Ciao", ""],
+      "expected": "Ciao"
+    },
+    {
+      "parts": ["benissimo", "!", " Sono qui."],
+      "expected": "benissimo! Sono qui."
+    },
+    {
+      "parts": ["Ciao", "bello"],
+      "expected": "Ciao bello"
+    },
+    {
+      "parts": ["one", "'s"],
+      "expected": "one's"
+    },
+    {
+      "parts": ["La prima capitale", " d'Italia fu Torino,", " nel", " eighteen sixty", " one."],
+      "expected": "La prima capitale d'Italia fu Torino, nel eighteen sixty one."
+    },
+    {
+      "parts": ["nel", "diciotto sessanta uno."],
+      "expected": "nel diciotto sessanta uno."
+    }
   ]
 }

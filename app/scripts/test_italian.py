@@ -17,6 +17,7 @@ from gallery import tts
 from gallery.italian_text import (
     italian_cardinal,
     italian_ordinal,
+    join_italian_chunks,
     normalize_italian_spacing,
     normalize_italian_text,
 )
@@ -43,6 +44,12 @@ class ItalianNormalizerTests(unittest.TestCase):
         for row in data["spacing"]:
             with self.subTest(spacing=row["input"]):
                 self.assertEqual(normalize_italian_spacing(row["input"]), row["expected"])
+        for row in data["joining"]:
+            with self.subTest(joining=row["parts"]):
+                joined = ""
+                for part in row["parts"]:
+                    joined = join_italian_chunks(joined, part)
+                self.assertEqual(joined, row["expected"])
 
     def test_regressions(self):
         self.assertEqual(italian_cardinal(23000), "ventitremila")
@@ -129,9 +136,9 @@ class ItalianTtsTests(unittest.TestCase):
 
         model = FakeModel()
         with patch.object(tts, "_model", model), patch.object(tts, "_model_lock", tts.threading.Lock()):
-            data = tts._synthesize("Ciao.", "Francesca")
+            data = tts._synthesize("Ciao.", "Giulia")
         self.assertEqual(model.call[0], "Ciao.")
-        self.assertEqual(model.call[1]["voice"], "Francesca")
+        self.assertEqual(model.call[1]["voice"], "Giulia")
         self.assertEqual(model.call[1]["language"], "it")
         with wave.open(io.BytesIO(data), "rb") as wav:
             self.assertEqual(wav.getframerate(), 24000)
@@ -153,22 +160,22 @@ class ItalianTtsTests(unittest.TestCase):
         self.assertLess(faded[-2], 1.0)
 
     def test_request_validation_normalizes_text_and_voice(self):
-        req = tts.TtsRequest(text="  Ciao , come stai ?  ", voice="alessandro")
+        req = tts.TtsRequest(text="  Ciao , come stai ?  ", voice="chiara")
         with patch.object(tts, "_synthesize", return_value=b"wav-bytes") as synth:
             response = asyncio.run(tts.synthesize_italian(req))
         self.assertEqual(response.body, b"wav-bytes")
         self.assertEqual(response.media_type, "audio/wav")
         self.assertEqual(response.headers["cache-control"], "no-store")
-        synth.assert_called_once_with("Ciao, come stai?", "Alessandro")
+        synth.assert_called_once_with("Ciao, come stai?", "Chiara")
 
     def test_configured_voice_is_validated(self):
-        with patch.dict(os.environ, {"KITTEN_TTS_VOICE": "giorgio"}):
-            self.assertEqual(tts._configured_voice(), "Giorgio")
+        with patch.dict(os.environ, {"KITTEN_TTS_VOICE": "luca"}):
+            self.assertEqual(tts._configured_voice(), "Luca")
         with patch.dict(os.environ, {"KITTEN_TTS_VOICE": "unknown-voice"}):
             with self.assertLogs("gallery.tts", level="WARNING"):
-                self.assertEqual(tts._configured_voice(), "Francesca")
+                self.assertEqual(tts._configured_voice(), "Giulia")
         with patch.dict(os.environ, {}, clear=True):
-            self.assertEqual(tts._configured_voice(), "Francesca")
+            self.assertEqual(tts._configured_voice(), "Giulia")
         with patch.object(tts, "_synthesize", return_value=b"wav") as synth:
             with self.assertRaises(HTTPException) as raised:
                 asyncio.run(tts.synthesize_italian(tts.TtsRequest(text="Ciao", voice="nobody")))
@@ -205,7 +212,7 @@ class ItalianTtsTests(unittest.TestCase):
         try:
             with patch.object(tts, "_model_lock", lock), patch.object(tts, "TTS_LOCK_TIMEOUT_S", 0.005):
                 with self.assertRaises(tts.TtsBusyError):
-                    tts._synthesize("Ciao", "Francesca")
+                    tts._synthesize("Ciao", "Giulia")
         finally:
             lock.release()
 

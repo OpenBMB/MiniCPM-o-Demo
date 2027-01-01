@@ -4,9 +4,12 @@ import { readFileSync } from 'node:fs';
 import {
   italianCardinal,
   italianOrdinal,
+  joinItalianChunks,
   normalizeItalianSpacing,
   normalizeItalianText,
+  takeItalianSpeechChunks,
 } from '../shared/session/italian.ts';
+import { conversationLines } from '../shared/session/conversation.ts';
 import { EN } from '../../shared/core/i18n-en.js';
 import { IT } from '../../shared/core/i18n-it.js';
 import { getLang, setLang, t } from '../../shared/core/i18n.js';
@@ -33,6 +36,79 @@ for (const row of fixture.spacing) {
     `spacing: ${JSON.stringify(row.input)}`,
   );
 }
+for (const row of fixture.joining) {
+  let joined = '';
+  for (const part of row.parts) joined = joinItalianChunks(joined, part);
+  assert.equal(joined, row.expected, `joining: ${JSON.stringify(row.parts)}`);
+}
+
+// Streaming normalization can leave the space before a translated number
+// phrase in its own Unit fragment. Conversation subtitles must keep that
+// space instead of gluing "nel" to "diciotto".
+const timelineFragments = [
+  'La prima capitale',
+  " d'Italia fu Torino,",
+  ' nel',
+  ' ',
+  'diciotto sessanta uno.',
+];
+const timeline = timelineFragments.map((text, index) => ({
+  id: `s${index}`,
+  kind: 'speech',
+  text,
+  open: index === timelineFragments.length - 1,
+  unitIndex: index,
+  speechId: 'speech-1',
+}));
+assert.deepEqual(
+  conversationLines(timeline).map((line) => line.text),
+  ["La prima capitale d'Italia fu Torino, nel diciotto sessanta uno."],
+);
+assert.equal(timeline.map((item) => item.text).join(''), "La prima capitale d'Italia fu Torino, nel diciotto sessanta uno.");
+
+const streamChunks = (parts) => {
+  let rest = '';
+  const chunks = [];
+  for (const part of parts) {
+    const joined = normalizeItalianSpacing(joinItalianChunks(rest, part));
+    const taken = takeItalianSpeechChunks(joined);
+    chunks.push(...taken.chunks);
+    rest = taken.rest;
+  }
+  if (rest) chunks.push(rest);
+  return chunks;
+};
+assert.deepEqual(
+  streamChunks([
+    ' La squadra',
+    ' è stata',
+    ' creata da',
+    'ModelBest e',
+    'OpenBMB.',
+  ]),
+  ['La squadra è stata creata da ModelBest e OpenBMB.'],
+);
+assert.deepEqual(
+  streamChunks(['Ciao!', ' Ti sento', ' benissimo,', ' sono qui per aiutarti.']),
+  ['Ciao! Ti sento benissimo,', 'sono qui per aiutarti.'],
+);
+assert.deepEqual(
+  streamChunks(['Ti sento benissimo,', ' sono qui per aiutarti.']),
+  ['Ti sento benissimo,', 'sono qui per aiutarti.'],
+);
+assert.deepEqual(
+  streamChunks(['Ciao!', ' Come stai oggi?']),
+  ['Ciao! Come stai oggi?'],
+);
+const longUnpunctuated =
+  'Questa è una frase molto lunga senza punteggiatura che deve essere divisa in più parti per la sintesi vocale';
+const split = takeItalianSpeechChunks(longUnpunctuated);
+assert.ok(split.chunks.length >= 2, 'long text should split into multiple chunks');
+assert.equal(split.chunks[0].length <= 44, true);
+assert.equal(
+  [...split.chunks, split.rest].filter(Boolean).join(' '),
+  longUnpunctuated,
+);
 
 assert.equal(italianCardinal(23), 'ventitré');
 assert.equal(italianCardinal(23000), 'ventitremila');

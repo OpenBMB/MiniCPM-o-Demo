@@ -3,7 +3,7 @@ fastapi
 uvicorn
 pydantic
 httpx
-# KittenTTS 2 Nano (Italian). kittenml itself is installed with --no-deps in
+# KittenTTS 2 Mini (Italian). kittenml itself is installed with --no-deps in
 # the Containerfile so its unused PyTorch/vLLM dependencies are not pulled in.
 numpy
 onnxruntime
