@@ -53,6 +53,9 @@ export function unknownCardIdMessage(cardId) {
   if (getLang() === 'en')
     return `unknown card_id: ${cardId}. Only amap_weather and map_search results have IDs; `
       + 'for hint/emoji/animation/score/stat/list/choice/custom pass the card object directly.';
+  if (getLang() === 'it')
+    return `card_id sconosciuto: ${cardId}. Solo i risultati di amap_weather e map_search hanno un ID; `
+      + 'per hint/emoji/animation/score/stat/list/choice/custom passa direttamente l\'oggetto card.';
   return `unknown card_id: ${cardId}。只有 amap_weather 和 map_search 的结果有编号；`
     + 'hint/emoji/animation/score/stat/list/choice/custom 请直接传 card 对象。';
 }

@@ -14,6 +14,7 @@ from gallery.discovery import discover_scenes
 from gallery.mcp_tools import router as mcp_router
 from gallery.registry import SceneSpec, registry
 from gallery.titles import router as titles_router
+from gallery.tts import router as tts_router
 
 logger = logging.getLogger("gallery")
 
@@ -40,6 +41,7 @@ def install_gallery(app: FastAPI) -> list[SceneSpec]:
 
     app.include_router(common)
     app.include_router(titles_router)
+    app.include_router(tts_router)
     if os.environ.get("PLAYGROUND_MCP_STATE_DIR"):
         app.include_router(mcp_router)
     for spec in specs:

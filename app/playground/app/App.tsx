@@ -164,6 +164,7 @@ const hasGallery = galleryCases.length > 0;
 const LANG_PRESETS: Record<Lang, Partial<Record<CaseId, string>>> = {
   zh: { 'audio-duplex': 'chinese_call', 'video-duplex': 'chinese_call', uicard: 'uicard' },
   en: { 'audio-duplex': 'english_call', 'video-duplex': 'english_call', uicard: 'uicard_en' },
+  it: { 'audio-duplex': 'italian_call', 'video-duplex': 'italian_call', uicard: 'uicard_it' },
 };
 /** 让某个体验的设置改用当前语言的预设；预设变了就把已加载的配置清掉，下次开会话重新读。 */
 function withLangPreset(value: SessionSettings, id: CaseId, lang: Lang): SessionSettings {
@@ -512,8 +513,9 @@ function PlaygroundApp({ mobile, bootstrap, catalog }: {
   }
   function activateWithLang(nextRoute: Route, nextToggles: Toggles, nextLang: Lang, start = false) {
     if (nextRoute.kind === 'gallery' && !hasGallery) nextRoute = { kind: 'main' };
-    if (nextRoute.kind === 'case' && !galleryCases.some((c) => c.id === nextRoute.id)) {
-      nextRoute = { kind: 'main' };
+    if (nextRoute.kind === 'case') {
+      const caseId = nextRoute.id;
+      if (!galleryCases.some((c) => c.id === caseId)) nextRoute = { kind: 'main' };
     }
     nextToggles = normalizeToggles(nextToggles);
     const error = controller?.snapshot().error;

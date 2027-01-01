@@ -38,6 +38,7 @@ from uicard.server.tools.serp_google_search import search_serp_hk
 
 SHOW_CARD_RESULT = "卡片已展示给用户。"
 SHOW_CARD_RESULT_EN = "The card has been shown to the user."
+SHOW_CARD_RESULT_IT = "La card è stata mostrata all'utente."
 MAX_ROUTE_PATH_POINTS = 180
 SERP_MAX_ATTEMPTS = 4
 SERP_RETRY_DELAY_SEC = 0.25

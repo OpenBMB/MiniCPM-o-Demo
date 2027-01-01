@@ -18,6 +18,7 @@ export class TraceUploader {
     this.batchEvents = batchEvents; this.batchBytes = batchBytes;
     this.queue = []; this.bytes = 0; this.sequence = 0; this.dropped = 0;
     this.acknowledged = 0; this.pending = null; this.inFlight = null; this.stopped = false;
+    this.disabled = false;
     this.autoStart = autoStart; this.intervalMs = intervalMs;
     this.requestTimeoutMs = 1500;
     this.onPageHide = () => { void this.flush({ keepalive: true }); };
@@ -31,6 +32,9 @@ export class TraceUploader {
   }
 
   enqueue(event) {
+    // The deployment may not configure trace storage (404); keep the session
+    // lifecycle free of repeated upload retries once that is known.
+    if (this.disabled) return;
     // A late transport/context event invalidates an earlier completed snapshot.
     // Retain it and restart delivery instead of silently dropping it after stop.
     if (this.stopped) { this.stopped = false; if (this.autoStart) this._start(); }
@@ -81,11 +85,19 @@ export class TraceUploader {
         const request = (async () => {
           const response = await this.fetch(this.url, { method: 'POST', headers: { 'Content-Type': 'application/json' },
             body: batch.body, credentials: 'same-origin', keepalive, cache: 'no-store', signal: controller.signal });
+          if (response.status === 404) {
+            // Diagnostics storage is disabled on this deployment.
+            this.disabled = true;
+            this.queue = []; this.bytes = 0; this.pending = null;
+            this.acknowledged = this.sequence;
+            return true;
+          }
           return response.ok ? response.json() : null;
         })();
         const ack = await Promise.race([request, new Promise(resolve => {
           timer = setTimeout(() => { controller.abort(); resolve(null); }, this.requestTimeoutMs);
         })]);
+        if (this.disabled) return true;
         if (!ack) return false;
         if (ack.accepted_batch_id !== batch.batchId || ack.ack_seq !== batch.last) return false;
       } catch { return false; }

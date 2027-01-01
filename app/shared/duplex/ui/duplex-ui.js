@@ -190,11 +190,12 @@ export class MetricsPanel {
         if (['reconnecting', 'connected', 'failed'].includes(data.connectionState)) {
             const lang = globalThis.window?.I18n?.getLang?.() || document.documentElement.lang;
             const zh = lang.startsWith('zh');
+            const it = lang.startsWith('it');
             const reconnecting = data.connectionState === 'reconnecting';
             const failed = data.connectionState === 'failed';
-            const label = failed ? (zh ? '重连失败' : 'Reconnect failed')
-                : reconnecting ? (zh ? '正在重连' : 'Reconnecting...')
-                : (zh ? '已连接' : 'Connected');
+            const label = failed ? (zh ? '重连失败' : it ? 'Riconnessione non riuscita' : 'Reconnect failed')
+                : reconnecting ? (zh ? '正在重连' : it ? 'Riconnessione...' : 'Reconnecting...')
+                : (zh ? '已连接' : it ? 'Connesso' : 'Connected');
             const state = this._el('sessionState');
             if (state) state.textContent = data.sessionState === 'Paused' ? `${label} / ${data.sessionState}` : label;
             // The status panel can be hidden, so also update the visible media badge.

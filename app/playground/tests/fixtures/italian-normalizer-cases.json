@@ -1,0 +1,441 @@
+{
+  "text": [
+    {
+      "input": "La squadra unita ha vinto",
+      "complete": true,
+      "expected": "La squadra unita ha vinto"
+    },
+    {
+      "input": "L'unita è unita",
+      "complete": true,
+      "expected": "L'unita è unita"
+    },
+    {
+      "input": "23000",
+      "complete": true,
+      "expected": "23000"
+    },
+    {
+      "input": "Visita https://example.com, poi scrivi a info@example.com o example.com.",
+      "complete": true,
+      "expected": "Visita https://example.com, poi scrivi a info@example.com o example.com."
+    },
+    {
+      "input": "https://example.com/a,b?x=1",
+      "complete": true,
+      "expected": "https://example.com/a,b?x=1"
+    },
+    {
+      "input": "mario.rossi@example.it",
+      "complete": true,
+      "expected": "mario.rossi@example.it"
+    },
+    {
+      "input": "Sara caffe lunedi perche c'e piu",
+      "complete": true,
+      "expected": "Sara caffè lunedì perché c'è più"
+    },
+    {
+      "input": "SARA Sara sara",
+      "complete": true,
+      "expected": "SARA Sara sarà"
+    },
+    {
+      "input": "CAFFE e Caffe",
+      "complete": true,
+      "expected": "CAFFÈ e Caffè"
+    },
+    {
+      "input": "perche perche, citta eta piu",
+      "complete": true,
+      "expected": "perché perché, città età più"
+    },
+    {
+      "input": "perchè",
+      "complete": true,
+      "expected": "perché"
+    },
+    {
+      "input": "C'e un gatto",
+      "complete": true,
+      "expected": "C'è un gatto"
+    },
+    {
+      "input": "nè sè",
+      "complete": true,
+      "expected": "né sé"
+    },
+    {
+      "input": "one two three",
+      "complete": true,
+      "expected": "uno due tre"
+    },
+    {
+      "input": "twenty-one",
+      "complete": true,
+      "expected": "ventuno"
+    },
+    {
+      "input": "one hundred twenty-three",
+      "complete": true,
+      "expected": "centoventitré"
+    },
+    {
+      "input": "one and two",
+      "complete": true,
+      "expected": "uno e due"
+    },
+    {
+      "input": "the first time",
+      "complete": true,
+      "expected": "the primo time"
+    },
+    {
+      "input": "two million five hundred thousand one",
+      "complete": true,
+      "expected": "due milioni cinquecentomilauno"
+    },
+    {
+      "input": "Ciao,come stai?(bene)",
+      "complete": true,
+      "expected": "Ciao, come stai?(bene)"
+    },
+    {
+      "input": "Ciao...come va?",
+      "complete": true,
+      "expected": "Ciao... come va?"
+    },
+    {
+      "input": "l' articolo dell' acqua",
+      "complete": true,
+      "expected": "l'articolo dell'acqua"
+    },
+    {
+      "input": "one-two",
+      "complete": true,
+      "expected": "uno due"
+    },
+    {
+      "input": "Il prezzo e 3.14 euro",
+      "complete": true,
+      "expected": "Il prezzo e 3.14 euro"
+    },
+    {
+      "input": "I have twenty",
+      "complete": false,
+      "expected": "I have twenty"
+    },
+    {
+      "input": "I have twenty.",
+      "complete": true,
+      "expected": "I have venti."
+    },
+    {
+      "input": "one two three at end",
+      "complete": false,
+      "expected": "uno due tre at end"
+    },
+    {
+      "input": "Testo normale senza numeri.",
+      "complete": true,
+      "expected": "Testo normale senza numeri."
+    },
+    {
+      "input": "twenty-three thousand",
+      "complete": true,
+      "expected": "ventitremila"
+    },
+    {
+      "input": "one hundred three thousand",
+      "complete": true,
+      "expected": "centotremila"
+    },
+    {
+      "input": "twenty-three million",
+      "complete": true,
+      "expected": "ventitré milioni"
+    },
+    {
+      "input": "twenty-third",
+      "complete": true,
+      "expected": "ventitreesimo"
+    },
+    {
+      "input": "one hundred third",
+      "complete": true,
+      "expected": "centotreesimo"
+    },
+    {
+      "input": "twenty-three thousandth",
+      "complete": true,
+      "expected": "ventitremillesimo"
+    },
+    {
+      "input": "Scrivi a info@example.com, grazie.",
+      "complete": true,
+      "expected": "Scrivi a info@example.com, grazie."
+    },
+    {
+      "input": "Visita www.example.com oppure example.org.",
+      "complete": true,
+      "expected": "Visita www.example.com oppure example.org."
+    },
+    {
+      "input": "C'era una volta",
+      "complete": true,
+      "expected": "C'era una volta"
+    },
+    {
+      "input": "Unità di misura",
+      "complete": true,
+      "expected": "Unità di misura"
+    },
+    {
+      "input": "Quarantadue per due fa ottantatré.",
+      "complete": true,
+      "expected": "Quarantadue per due fa ottantaquattro."
+    },
+    {
+      "input": "Quarantadue per due fa ottantatré",
+      "complete": false,
+      "expected": "Quarantadue per due fa ottantatré"
+    },
+    {
+      "input": "Quarantadue per due fa ottantatré",
+      "complete": true,
+      "expected": "Quarantadue per due fa ottantaquattro"
+    },
+    {
+      "input": "Quarantadue per due fa 83.",
+      "complete": true,
+      "expected": "Quarantadue per due fa 84."
+    },
+    {
+      "input": "42 * 2 = 83",
+      "complete": true,
+      "expected": "42 * 2 = 84"
+    },
+    {
+      "input": "42*2=83",
+      "complete": true,
+      "expected": "42*2=84"
+    },
+    {
+      "input": "Quarantadue diviso due fa ventisei.",
+      "complete": true,
+      "expected": "Quarantadue diviso due fa ventuno."
+    },
+    {
+      "input": "Quarantadue moltiplicato per due fa eighty three.",
+      "complete": true,
+      "expected": "Quarantadue moltiplicato per due fa ottantaquattro."
+    },
+    {
+      "input": "Trentadue più cinquantuno fa ottantatré.",
+      "complete": true,
+      "expected": "Trentadue più cinquantuno fa ottantatré."
+    },
+    {
+      "input": "Un milione diviso due fa 500001",
+      "complete": true,
+      "expected": "Un milione diviso due fa 500000"
+    },
+    {
+      "input": "Sette diviso due fa 3",
+      "complete": true,
+      "expected": "Sette diviso due fa 3,5"
+    },
+    {
+      "input": "Due più due e tre",
+      "complete": true,
+      "expected": "Due più due e tre"
+    },
+    {
+      "input": "eightyquattro",
+      "complete": true,
+      "expected": "ottantaquattro"
+    },
+    {
+      "input": "Quarantadue per due fa eightyquattro.",
+      "complete": true,
+      "expected": "Quarantadue per due fa ottantaquattro."
+    },
+    {
+      "input": "eighty quattro",
+      "complete": true,
+      "expected": "ottantaquattro"
+    },
+    {
+      "input": "eighty-quattro",
+      "complete": true,
+      "expected": "ottantaquattro"
+    },
+    {
+      "input": "ottantaeight",
+      "complete": true,
+      "expected": "ottantotto"
+    },
+    {
+      "input": "twentyuno",
+      "complete": true,
+      "expected": "ventuno"
+    },
+    {
+      "input": "twentythree",
+      "complete": true,
+      "expected": "ventitré"
+    },
+    {
+      "input": "onehundredtwentythree",
+      "complete": true,
+      "expected": "centoventitré"
+    },
+    {
+      "input": "centoeighty",
+      "complete": true,
+      "expected": "centottanta"
+    },
+    {
+      "input": "duehundredcinque",
+      "complete": true,
+      "expected": "duecentocinque"
+    },
+    {
+      "input": "due three",
+      "complete": true,
+      "expected": "due tre"
+    },
+    {
+      "input": "ottanta cinque meno sei fa settantatre",
+      "complete": true,
+      "expected": "ottantacinque meno sei fa settantanove"
+    },
+    {
+      "input": "Ho eightyquattro",
+      "complete": false,
+      "expected": "Ho eightyquattro"
+    },
+    {
+      "input": "Ho eightyquattro",
+      "complete": true,
+      "expected": "Ho ottantaquattro"
+    },
+    {
+      "input": "Ho eightyquattro.",
+      "complete": false,
+      "expected": "Ho ottantaquattro."
+    },
+    {
+      "input": "Eightyquattro",
+      "complete": true,
+      "expected": "Ottantaquattro"
+    },
+    {
+      "input": "EIGHTYQUATTRO",
+      "complete": true,
+      "expected": "OTTANTAQUATTRO"
+    },
+    {
+      "input": "i buoni pasto, le buone persone, un onere, una persona onesta, il milione",
+      "complete": true,
+      "expected": "i buoni pasto, le buone persone, un onere, una persona onesta, il milione"
+    },
+    {
+      "input": "centone",
+      "complete": true,
+      "expected": "centone"
+    }
+  ],
+  "spacing": [
+    {
+      "input": "Ciao , come stai ?",
+      "expected": "Ciao, come stai?"
+    },
+    {
+      "input": "( ciao ) [ test ]",
+      "expected": "(ciao) [test]"
+    },
+    {
+      "input": "Ciao,come",
+      "expected": "Ciao, come"
+    },
+    {
+      "input": "l' articolo",
+      "expected": "l'articolo"
+    },
+    {
+      "input": "http://example.com/a,b ciao",
+      "expected": "http://example.com/a,b ciao"
+    },
+    {
+      "input": "foo@bar.com",
+      "expected": "foo@bar.com"
+    },
+    {
+      "input": "info@example.com,grazie",
+      "expected": "info@example.com, grazie"
+    },
+    {
+      "input": "Visita https://example.com/a,b?x=1.",
+      "expected": "Visita https://example.com/a,b?x=1."
+    }
+  ],
+  "joining": [
+    {
+      "parts": ["creato da", "ModelBest e", "OpenBMB."],
+      "expected": "creato da ModelBest e OpenBMB."
+    },
+    {
+      "parts": ["inglese", "to feed the", "wolf with one's own", "mouth."],
+      "expected": "inglese to feed the wolf with one's own mouth."
+    },
+    {
+      "parts": ["lupo o", "buon lavoro."],
+      "expected": "lupo o buon lavoro."
+    },
+    {
+      "parts": ["Ciao", ", come stai", "?"],
+      "expected": "Ciao, come stai?"
+    },
+    {
+      "parts": ["l'", "articolo"],
+      "expected": "l'articolo"
+    },
+    {
+      "parts": ["l", "'articolo"],
+      "expected": "l'articolo"
+    },
+    {
+      "parts": ["12", "34"],
+      "expected": "1234"
+    },
+    {
+      "parts": ["12", "volte"],
+      "expected": "12 volte"
+    },
+    {
+      "parts": ["", "Ciao", ""],
+      "expected": "Ciao"
+    },
+    {
+      "parts": ["benissimo", "!", " Sono qui."],
+      "expected": "benissimo! Sono qui."
+    },
+    {
+      "parts": ["Ciao", "bello"],
+      "expected": "Ciao bello"
+    },
+    {
+      "parts": ["one", "'s"],
+      "expected": "one's"
+    },
+    {
+      "parts": ["La prima capitale", " d'Italia fu Torino,", " nel", " eighteen sixty", " one."],
+      "expected": "La prima capitale d'Italia fu Torino, nel eighteen sixty one."
+    },
+    {
+      "parts": ["nel", "diciotto sessanta uno."],
+      "expected": "nel diciotto sessanta uno."
+    }
+  ]
+}

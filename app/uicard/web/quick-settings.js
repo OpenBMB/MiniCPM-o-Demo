@@ -1,27 +1,37 @@
 // uicard 的 preset：system 取自场景预设（后端 defaults 给出任务正文与工具），
-// 这里在最前拼上统一前缀：中文使用 no-think + 填充句，英文使用英文 no-think + 填充句。
-// 英文 preset 的正文和工具说明由场景服务提供英文版本。
+// 这里在最前拼上统一前缀：中文、英文和意大利语分别使用各自语言的 no-think + 填充句。
+// 英文与意大利语 preset 的正文和工具说明由场景服务提供对应语言的版本。
 
 import { buildPrependedSetting } from '../../shared/core/quick-settings.js';
-import { SYSTEM_PREFIX_EN_NO_THINK, SYSTEM_PREFIX_ZH_NO_THINK } from '../../shared/core/system-prefixes.js';
+import {
+  SYSTEM_PREFIX_EN_NO_THINK,
+  SYSTEM_PREFIX_IT_NO_THINK,
+  SYSTEM_PREFIX_ZH_NO_THINK,
+} from '../../shared/core/system-prefixes.js';
 import { getLang } from '../../shared/core/i18n.js';
 
 export const PRESET_UICARD = 'uicard';
 export const PRESET_UICARD_EN = 'uicard_en';
+export const PRESET_UICARD_IT = 'uicard_it';
 
 export const PRESET_OPTIONS = [
   { id: PRESET_UICARD, label: 'UI Card' },
   { id: PRESET_UICARD_EN, label: 'UI Card · English' },
+  { id: PRESET_UICARD_IT, label: 'UI Card · Italiano' },
 ];
 
 const PRESET_PREFIX = {
   [PRESET_UICARD]: SYSTEM_PREFIX_ZH_NO_THINK,
   [PRESET_UICARD_EN]: SYSTEM_PREFIX_EN_NO_THINK,
+  [PRESET_UICARD_IT]: SYSTEM_PREFIX_IT_NO_THINK,
 };
 
 /** 当前页面语言对应的默认 preset。 */
 export function defaultPresetId() {
-  return getLang() === 'en' ? PRESET_UICARD_EN : PRESET_UICARD;
+  const lang = getLang();
+  if (lang === 'en') return PRESET_UICARD_EN;
+  if (lang === 'it') return PRESET_UICARD_IT;
+  return PRESET_UICARD;
 }
 
 function presetSource(defaults, presetId) {

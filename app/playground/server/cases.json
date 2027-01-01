@@ -200,6 +200,15 @@
           "settings": {
             "systemPrompt": "Streaming Omni Conversation."
           }
+        },
+        {
+          "id": "italian_call",
+          "label": "Chiamata italiana",
+          "description": "Assistente vocale italiano",
+          "order": 3,
+          "settings": {
+            "systemPrompt": "Streaming Omni Conversation. Rispondi sempre in italiano corretto e naturale. Scrivi sempre le lettere accentate (à, è, é, ì, ò, ù), ad esempio: città, più, perché, è, età, così, può. Scrivi i numeri per esteso in italiano, senza parole inglesi né forme miste (per esempio: ottantaquattro). Quando fai un calcolo aritmetico, scrivi sempre l'operazione completa prima del risultato."
+          }
         }
       ]
     },
@@ -492,6 +501,15 @@
           "order": 2,
           "settings": {
             "systemPrompt": "Streaming Omni Conversation."
+          }
+        },
+        {
+          "id": "italian_call",
+          "label": "Chiamata italiana",
+          "description": "Assistente vocale italiano (Omni)",
+          "order": 3,
+          "settings": {
+            "systemPrompt": "Streaming Omni Conversation. Rispondi sempre in italiano corretto e naturale. Scrivi sempre le lettere accentate (à, è, é, ì, ò, ù), ad esempio: città, più, perché, è, età, così, può. Scrivi i numeri per esteso in italiano, senza parole inglesi né forme miste (per esempio: ottantaquattro). Quando fai un calcolo aritmetico, scrivi sempre l'operazione completa prima del risultato."
           }
         },
         {

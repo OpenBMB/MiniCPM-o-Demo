@@ -287,6 +287,21 @@ export class AudioPlayer {
         }
     }
 
+    /**
+     * Start buffered playback immediately, bypassing the initial jitter delay.
+     *
+     * Local TTS clips are synthesized on this machine and do not need the
+     * network jitter buffer, so the first phrase can start as soon as it is
+     * decoded. No-op while already playing or when no chunk is pending.
+     * @returns {boolean} true when playback was started
+     */
+    startPending() {
+        if (this._playing || !this._ctx || this._pendingChunks.length === 0) return false;
+        if (this._delayTimer) { clearTimeout(this._delayTimer); this._delayTimer = null; }
+        this._startPlayback();
+        return true;
+    }
+
     /** Current SPEAK turn ended */
     endTurn() {
         if (!this._turnActive) return;

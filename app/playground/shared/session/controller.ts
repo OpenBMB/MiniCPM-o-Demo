@@ -11,6 +11,7 @@ import { NetworkTrace, tracePageSessionId } from '../../../shared/core/network-t
 import { finalizePlayback, waitForSocketClose } from '../../../shared/core/session-finalization.js';
 import { FcRealtimeClient } from '../../../shared/core/realtime-client.js';
 import { AudioPlayer } from '../../../shared/core/audio-player.js';
+import { resampleAudio } from '../../../shared/core/duplex-utils.js';
 import { textFromSteps } from '../../../shared/core/ui-utils.js';
 import { withVideoSlot } from '../../../shared/core/system-prefixes.js';
 import { OrdinaryLive, ordinaryFile, type InputSource, type MediaChunk } from '../media/ordinary';
@@ -23,6 +24,12 @@ import {
 import { loadConversationPresets, type PresetLoadMode } from './presets';
 import { base64 } from '../media/files';
 import { BinaryWsMedia } from '../media/binary-ws';
+import {
+  joinItalianChunks,
+  normalizeItalianSpacing,
+  normalizeItalianText,
+  takeItalianSpeechChunks,
+} from './italian';
 import {
   applicationUrl,
   apiTarget,
@@ -74,6 +81,8 @@ const messageOf = (error: unknown) => {
     return t('当前浏览器禁止网页使用麦克风（UC 等浏览器关闭了 WebRTC，只允许摄像头），无法语音对话。请换用 Chrome、Edge、QQ 浏览器或手机自带浏览器打开本页面。');
   return message;
 };
+const ITALIAN_TTS_TIMEOUT_MS = 15000;
+const hasSpeakableItalian = (text: string) => /\p{L}|\p{N}/u.test(text);
 const unitFromInput = (id: string) => {
   const match = /^input[_-](\d+)$/i.exec(id);
   return match ? Number(match[1]) : undefined;
@@ -308,6 +317,8 @@ export class SessionController {
     });
   }
   private currentSpeech = '';
+  private currentSpeechRaw = '';
+  private currentSpeechDisplay = '';
   private recorder: any = null;
   private downloadCameraRecording = false;
   private recordingBlob: Blob | null = null;
@@ -356,12 +367,159 @@ export class SessionController {
     };
   }
   private player: any = null;
+  private italianSpeechBuffer = '';
+  private italianSpeechTimer?: ReturnType<typeof setTimeout>;
+  private italianSpeechAbort?: AbortController;
+  private italianSpeechQueue: Promise<void> = Promise.resolve();
+  private italianSpeechGeneration = 0;
+  private italianSpeechPending = 0;
+  private italianModelEnded = false;
+  private useItalianSpeech() {
+    return getLang() === 'it';
+  }
+  private resetItalianSpeech() {
+    this.italianSpeechGeneration++;
+    clearTimeout(this.italianSpeechTimer);
+    this.italianSpeechTimer = undefined;
+    this.italianSpeechBuffer = '';
+    this.italianSpeechAbort?.abort();
+    this.italianSpeechAbort = undefined;
+    this.italianSpeechQueue = Promise.resolve();
+    this.italianSpeechPending = 0;
+    this.italianModelEnded = false;
+  }
+  private queueItalianSpeech(text: string) {
+    if (!text) return;
+    // Restore missing word spaces between streamed fragments, then fix
+    // punctuation spacing so clause boundaries stay detectable.
+    const joined = normalizeItalianSpacing(
+      joinItalianChunks(this.italianSpeechBuffer, text),
+    );
+    const { chunks, rest } = takeItalianSpeechChunks(joined);
+    this.italianSpeechBuffer = rest;
+    for (const chunk of chunks) {
+      this.enqueueItalianSpeech(normalizeItalianText(chunk, { complete: true }));
+    }
+    clearTimeout(this.italianSpeechTimer);
+    this.italianSpeechTimer = undefined;
+    if (this.italianSpeechBuffer)
+      this.italianSpeechTimer = setTimeout(() => this.flushItalianSpeech(), 2500);
+  }
+  private flushItalianSpeech() {
+    clearTimeout(this.italianSpeechTimer);
+    this.italianSpeechTimer = undefined;
+    const text = normalizeItalianText(this.italianSpeechBuffer.trim(), { complete: true });
+    this.italianSpeechBuffer = '';
+    this.enqueueItalianSpeech(text);
+  }
+  private maybeEndItalianTurn() {
+    // Keep the player's turn open while the model is still streaming text so
+    // later TTS chunks continue the same playback timeline without paying the
+    // initial playback delay again between phrases.
+    if (!this.italianModelEnded) return;
+    if (
+      this.italianSpeechBuffer.trim() ||
+      this.italianSpeechTimer ||
+      this.italianSpeechAbort ||
+      this.italianSpeechPending > 0
+    )
+      return;
+    if (this.player?.turnActive) this.player.endTurn();
+  }
+  private async requestItalianSpeech(
+    text: string,
+    generation: number,
+    player: any,
+  ): Promise<ArrayBuffer | null> {
+    const abort = new AbortController();
+    this.italianSpeechAbort = abort;
+    try {
+      for (let attempt = 0; attempt < 2; attempt += 1) {
+        if (
+          generation !== this.italianSpeechGeneration ||
+          player !== this.player ||
+          abort.signal.aborted
+        )
+          return null;
+        const attemptAbort = new AbortController();
+        const onAbort = () => attemptAbort.abort();
+        abort.signal.addEventListener('abort', onAbort, { once: true });
+        let timedOut = false;
+        const timer = setTimeout(() => {
+          timedOut = true;
+          attemptAbort.abort();
+        }, ITALIAN_TTS_TIMEOUT_MS);
+        try {
+          const response = await fetch(publicPath('/api/demos/tts'), {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ text }),
+            signal: attemptAbort.signal,
+          });
+          if (!response.ok) throw new Error(`HTTP ${response.status}`);
+          return await response.arrayBuffer();
+        } catch (error) {
+          if (generation !== this.italianSpeechGeneration || abort.signal.aborted) return null;
+          const message = (error as Error)?.message ?? '';
+          const status = Number(/^HTTP (\d+)$/.exec(message)?.[1] ?? 0);
+          const retryable = timedOut || error instanceof TypeError
+            || message === 'TTS request timed out' || status === 429 || status >= 500;
+          if (!retryable) throw error;
+          if (attempt === 0) continue;
+          throw new Error(timedOut ? 'TTS request timed out' : message || 'TTS request failed');
+        } finally {
+          clearTimeout(timer);
+          abort.signal.removeEventListener('abort', onAbort);
+        }
+      }
+      return null;
+    } finally {
+      if (this.italianSpeechAbort === abort) this.italianSpeechAbort = undefined;
+    }
+  }
+  private enqueueItalianSpeech(text: string) {
+    const player = this.player;
+    if (!text || !player || !hasSpeakableItalian(text)) return;
+    const generation = this.italianSpeechGeneration;
+    this.italianSpeechPending++;
+    this.italianSpeechQueue = this.italianSpeechQueue.then(async () => {
+      try {
+        if (generation !== this.italianSpeechGeneration || player !== this.player) return;
+        const wav = await this.requestItalianSpeech(text, generation, player);
+        if (!wav) return;
+        if (generation !== this.italianSpeechGeneration || player !== this.player || !player.ctx) return;
+        const decoded = await player.ctx.decodeAudioData(wav);
+        if (generation !== this.italianSpeechGeneration || player !== this.player || !player.ctx) return;
+        const pcm = new Float32Array(resampleAudio(decoded.getChannelData(0), decoded.sampleRate, 24000));
+        if (!player.turnActive) player.beginTurn();
+        player.playChunk(base64(pcm.buffer), performance.now(), {});
+        // KittenTTS runs locally, so skip the network jitter delay and start
+        // the first buffered phrase right away.
+        player.startPending?.();
+      } catch (error) {
+        if ((error as Error)?.name !== 'AbortError' && generation === this.italianSpeechGeneration)
+          this.log('TTS', messageOf(error));
+      } finally {
+        if (generation === this.italianSpeechGeneration) {
+          this.italianSpeechPending = Math.max(0, this.italianSpeechPending - 1);
+          this.maybeEndItalianTurn();
+        }
+      }
+    });
+  }
   /** Optional local playback policy. The duplex uplink and event history stay intact. */
   acceptPlayback?: (event: { unit_index: number }) => boolean;
   interruptPlayback() {
     if (!this.player || this.view.muted || this.view.paused) return false;
+    const ttsPending = Boolean(
+      this.italianSpeechBuffer ||
+      this.italianSpeechTimer ||
+      this.italianSpeechAbort ||
+      this.italianSpeechPending > 0,
+    );
     const pending = this.player.nextTime > this.player.ctx?.currentTime;
-    if (!pending && !this.player.turnActive && this.view.phase !== 'speaking') return false;
+    if (!pending && !this.player.turnActive && !ttsPending && this.view.phase !== 'speaking') return false;
+    this.resetItalianSpeech();
     this.player.interrupt();
     this.speech('', true);
     this.update({ phase: 'listening' });
@@ -474,10 +632,29 @@ export class SessionController {
       return false;
     }
   }
+  /** Remove characters from the tail of the current reply's timeline fragments. */
+  private trimSpeechTimelineTail(speechId: string, count: number) {
+    if (count <= 0) return;
+    const updated = [...this.view.timeline];
+    let remaining = count;
+    let changed = false;
+    for (let index = updated.length - 1; index >= 0 && remaining > 0; index -= 1) {
+      const item = updated[index];
+      if (item.kind !== 'speech' || item.speechId !== speechId || !item.text) continue;
+      const remove = Math.min(item.text.length, remaining);
+      updated[index] = { ...item, text: item.text.slice(0, item.text.length - remove) };
+      remaining -= remove;
+      changed = true;
+    }
+    if (changed) this.update({ timeline: updated });
+  }
   private speech(text: string, final = false, unitIndex?: number, inputId?: string) {
     if (!text && !final) return;
+    const italian = this.useItalianSpeech();
     if (!this.currentSpeech && text) {
       this.currentSpeech = uid();
+      this.currentSpeechRaw = '';
+      this.currentSpeechDisplay = '';
       this.update({
         messages: [
           ...this.view.messages,
@@ -486,19 +663,52 @@ export class SessionController {
       });
     }
     const id = this.currentSpeech;
-    if (id)
-      this.update({
-        messages: this.view.messages.map((m) =>
-          m.id === id ? { ...m, text: m.text + text, pending: !final } : m,
-        ),
-      });
-    if (final) this.currentSpeech = '';
-    this.appendTimeline('speech', text, final, unitIndex, id, inputId);
+    let timelineText = text;
+    if (id) {
+      if (italian) {
+        this.currentSpeechRaw = joinItalianChunks(this.currentSpeechRaw, text);
+        // Normalize the full reply so words/numbers split across model chunks
+        // are still handled, then emit only the incremental delta to timeline.
+        const normalized = normalizeItalianText(this.currentSpeechRaw, { complete: final });
+        this.update({
+          messages: this.view.messages.map((m) =>
+            m.id === id ? { ...m, text: normalized.trim(), pending: !final } : m,
+          ),
+        });
+        const previous = this.currentSpeechDisplay;
+        let common = 0;
+        const maxCommon = Math.min(previous.length, normalized.length);
+        while (common < maxCommon && previous[common] === normalized[common]) common += 1;
+        if (common < previous.length) this.trimSpeechTimelineTail(id, previous.length - common);
+        timelineText = normalized.slice(common);
+        this.currentSpeechDisplay = normalized;
+      } else {
+        this.update({
+          messages: this.view.messages.map((m) =>
+            m.id === id ? { ...m, text: m.text + text, pending: !final } : m,
+          ),
+        });
+      }
+    }
+    if (final) {
+      this.currentSpeech = '';
+      this.currentSpeechRaw = '';
+      this.currentSpeechDisplay = '';
+    }
+    this.appendTimeline('speech', timelineText, final, unitIndex, id, inputId);
   }
   private playResult(player: any, recorder: any, result: PlaybackResult, active: boolean) {
     const { text, audio, endTurn, recvTime, metadata } = result;
+    const italian = this.useItalianSpeech();
     if (endTurn) {
-      player.endTurn();
+      if (italian && active) {
+        this.italianModelEnded = true;
+        this.flushItalianSpeech();
+        this.maybeEndItalianTurn();
+      } else {
+        if (italian) this.resetItalianSpeech();
+        player.endTurn();
+      }
       recorder?.finalizeSubtitle?.();
       if (active) {
         this.speech('', true);
@@ -508,13 +718,19 @@ export class SessionController {
     }
     if (text) {
       recorder?.addSubtitleUnit?.(text);
-      if (active) this.speech(text, false, metadata?.unitIndex, metadata?.inputId);
+      if (active) {
+        this.speech(text, false, metadata?.unitIndex, metadata?.inputId);
+        if (italian) {
+          this.italianModelEnded = false;
+          this.queueItalianSpeech(text);
+        }
+      }
     }
-    if (audio) {
+    if (audio && !italian) {
       if (!player.turnActive) player.beginTurn();
       player.playChunk(audio, recvTime, metadata);
     }
-    if (active && (text || audio)) this.update({ phase: 'speaking' });
+    if (active && (text || (!italian && audio))) this.update({ phase: 'speaking' });
   }
   /** 往文本区追加文字：接在同类、还没封口的上一条后面，否则另起一条。 */
   private appendTimeline(
@@ -694,7 +910,7 @@ export class SessionController {
         : '';
     this.patchUnit(index, (unit) => ({
       ...unit,
-      spoken: unit.spoken + text,
+      spoken: this.useItalianSpeech() ? joinItalianChunks(unit.spoken, text) : unit.spoken + text,
       // listen 只在这个 Unit 还没说话时记；说话的 Unit 结束一轮记 turn_eos，否则记 slot_end（卡片上只显示 speak）
       spokenReason: listen
         ? unit.spoken || (unit.spokenReason && unit.spokenReason !== 'listen') ? unit.spokenReason : 'listen'
@@ -799,7 +1015,11 @@ export class SessionController {
       }
       case 'response.spoken.delta': {
         const text = textFromSteps(event.steps);
-        if (text) this.patchUnit(index, (unit) => ({ ...unit, spoken: unit.spoken + text }));
+        if (text)
+          this.patchUnit(index, (unit) => ({
+            ...unit,
+            spoken: this.useItalianSpeech() ? joinItalianChunks(unit.spoken, text) : unit.spoken + text,
+          }));
         break;
       }
       case 'response.spoken.end':
@@ -1143,8 +1363,9 @@ export class SessionController {
       error: '',
       detail: t('正在准备连接'),
       dirty: true,
+      startedAt: null,
+      messages: [],
       ledger: [],
-      ...(this.definition.video || this.definition.protocol === 'fc' ? { messages: [] } : {}),
       timeline: [],
       cadence: [],
       units: [],
@@ -1192,7 +1413,7 @@ export class SessionController {
       const target = apiTarget(settings.apiBase);
       const url = new URL(target.base + (target.query || ''), location.origin);
       if (!url.searchParams.has('ref_audio_lang'))
-        url.searchParams.set('ref_audio_lang', getLang() === 'en' ? 'en' : 'zh');
+        url.searchParams.set('ref_audio_lang', getLang() === 'zh' ? 'zh' : 'en');
       return realtimeUrl(
         url.toString(),
         settings.modelId,
@@ -1853,6 +2074,7 @@ export class SessionController {
   }
   forceListen() {
     this.ordinary?.toggleForceListen();
+    this.resetItalianSpeech();
   }
   mute() {
     const muted = !this.view.muted;
@@ -1867,6 +2089,7 @@ export class SessionController {
     if (camera.video.srcObject === camera.stream) camera.video.srcObject = null;
   }
   stop({ drain = false } = {}) {
+    this.resetItalianSpeech();
     const recorder = this.recorder;
     const downloadCameraRecording = this.downloadCameraRecording;
     const recordingId = this.view.recordingSessionId || this.view.sessionId || 'session';
@@ -1949,6 +2172,7 @@ export class SessionController {
     this.speech('', true);
     this.update({
       phase: 'idle',
+      startedAt: null,
       micLevel: 0,
       camera: false,
       muted: false,
