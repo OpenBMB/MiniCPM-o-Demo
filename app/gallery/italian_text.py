@@ -853,6 +853,264 @@ def _fix_italian_arithmetic(text: str, complete: bool) -> str:
     return "".join(parts)
 
 
+_MIXED_WORD_RE = re.compile(r"[^\W\d_]+")
+_MIXED_GAP_RE = re.compile(r"^(?:[ \t]+|[ \t]*-[ \t]*)$")
+
+
+class _MixedComponent(NamedTuple):
+    raw: str
+    value: int
+    kind: str
+    english: bool
+    ordinal: bool
+    start: int
+    end: int
+
+
+def _english_number_component(word: str) -> tuple[int, str, bool] | None:
+    low = word.lower()
+    if low in _EN_UNITS:
+        return _EN_UNITS[low], "unit", False
+    if low in _EN_TEENS:
+        return _EN_TEENS[low], "teen", False
+    if low in _EN_TENS:
+        return _EN_TENS[low], "tens", False
+    if low == "hundred":
+        return 100, "hundred", False
+    if low in ("thousand", "million", "billion"):
+        return _EN_SCALES[low], "scale", False
+    if low in _EN_ORDINALS:
+        value, kind = _EN_ORDINALS[low]
+        return value, kind, True
+    return None
+
+
+def _italian_number_component(word: str) -> tuple[int, str] | None:
+    value = _italian_word_value(_normalize_arithmetic_word(word))
+    if value is None or not value.is_integer():
+        return None
+    number = int(value)
+    if number < 0 or number > 1_000_000_000:
+        return None
+    if number < 10:
+        kind = "unit"
+    elif number < 20:
+        kind = "teen"
+    elif number < 100:
+        kind = "tens" if number % 10 == 0 else "compound"
+    elif number < 1000:
+        kind = "it_hundred"
+    else:
+        kind = "it_scale"
+    return number, kind
+
+
+def _segment_token_components(
+    token: str,
+) -> tuple[list[_MixedComponent], str] | None:
+    english = _english_number_component(token)
+    if english is not None:
+        value, kind, ordinal = english
+        return (
+            [_MixedComponent(token, value, kind, True, ordinal, 0, len(token))],
+            "english",
+        )
+    italian = _italian_number_component(token)
+    if italian is not None:
+        value, kind = italian
+        return (
+            [_MixedComponent(token, value, kind, False, False, 0, len(token))],
+            "italian",
+        )
+
+    length = len(token)
+    memo: dict[int, list[_MixedComponent] | None] = {}
+
+    def solve(pos: int) -> list[_MixedComponent] | None:
+        if pos == length:
+            return []
+        if pos in memo:
+            return memo[pos]
+        for end in range(length, pos, -1):
+            piece = token[pos:end]
+            parsed = _english_number_component(piece)
+            if parsed is None:
+                continue
+            rest = solve(end)
+            if rest is None:
+                continue
+            value, kind, ordinal = parsed
+            result = [_MixedComponent(piece, value, kind, True, ordinal, pos, end), *rest]
+            memo[pos] = result
+            return result
+        for end in range(length, pos, -1):
+            piece = token[pos:end]
+            parsed = _italian_number_component(piece)
+            if parsed is None:
+                continue
+            rest = solve(end)
+            if rest is None:
+                continue
+            value, kind = parsed
+            result = [_MixedComponent(piece, value, kind, False, False, pos, end), *rest]
+            memo[pos] = result
+            return result
+        memo[pos] = None
+        return None
+
+    components = solve(0)
+    if components is None or not any(component.english for component in components):
+        return None
+    return components, "mixed"
+
+
+def _parse_mixed_number_components(
+    components: list[_MixedComponent],
+) -> tuple[int, bool] | None:
+    if not components:
+        return None
+    total = 0
+    current = 0
+    last_kind: str | None = None
+    has_ordinal = False
+    for index, component in enumerate(components):
+        if component.ordinal:
+            if index != len(components) - 1:
+                return None
+            has_ordinal = True
+        value = component.value
+        kind = component.kind
+        if kind in ("unit", "teen"):
+            if last_kind in ("unit", "teen", "tens", "compound"):
+                if not (last_kind == "tens" and kind == "unit" and 1 <= value <= 9):
+                    return None
+            if value == 0 and last_kind is not None:
+                return None
+            current += value
+            last_kind = kind
+        elif kind == "tens":
+            if last_kind in ("unit", "teen", "tens", "compound"):
+                return None
+            current += value
+            last_kind = "tens"
+        elif kind == "compound":
+            if last_kind not in (None, "hundred", "it_hundred", "scale", "it_scale"):
+                return None
+            current += value
+            last_kind = "compound"
+        elif kind == "hundred":
+            if last_kind in ("hundred", "it_hundred", "compound") or current >= 100:
+                return None
+            current = max(current, 1) * 100
+            last_kind = "hundred"
+        elif kind == "scale":
+            if not current:
+                if last_kind in ("scale", "it_scale"):
+                    return None
+                current = 1
+            total += current * value
+            current = 0
+            last_kind = "scale"
+        elif kind == "it_hundred":
+            if last_kind in ("unit", "teen", "tens", "compound", "hundred", "it_hundred"):
+                return None
+            current += value
+            last_kind = "it_hundred"
+        elif kind == "it_scale":
+            if last_kind is not None:
+                return None
+            total += value
+            current = 0
+            last_kind = "it_scale"
+        else:
+            return None
+    result = total + current
+    if result < 0:
+        return None
+    return result, has_ordinal
+
+
+def _replace_mixed_numbers(text: str, complete: bool) -> str:
+    entries: list[tuple[int, int, list[_MixedComponent] | None, str | None]] = []
+    for match in _MIXED_WORD_RE.finditer(text):
+        segmented = _segment_token_components(match.group(0))
+        entries.append(
+            (match.start(), match.end(), segmented[0] if segmented else None, segmented[1] if segmented else None)
+        )
+
+    replacements: list[tuple[int, int, str]] = []
+    index = 0
+    while index < len(entries):
+        start, end, components, kind = entries[index]
+        if components is None or kind is None:
+            index += 1
+            continue
+        run = [(start, end, components, kind)]
+        index += 1
+        while index < len(entries):
+            next_start, next_end, next_components, next_kind = entries[index]
+            gap = text[run[-1][1]:next_start]
+            if next_components is None or next_kind is None or not _MIXED_GAP_RE.fullmatch(gap):
+                break
+            run.append((next_start, next_end, next_components, next_kind))
+            index += 1
+
+        run_start = run[0][0]
+        run_end = run[-1][1]
+        kinds = [entry[3] for entry in run]
+        all_english = all(run_kind == "english" for run_kind in kinds)
+        all_italian = all(run_kind == "italian" for run_kind in kinds)
+        if all_english or (all_italian and len(run) == 1):
+            continue
+        if not complete and run_end == len(text):
+            continue
+
+        flat: list[tuple[_MixedComponent, int]] = []
+        for token_start, _token_end, token_components, _token_kind in run:
+            for component in token_components:
+                flat.append((component, token_start))
+        parsed = _parse_mixed_number_components([component for component, _ in flat])
+        source = text[run_start:run_end]
+        if parsed is not None:
+            value, ordinal = parsed
+            if value > 1_000_000_000:
+                continue
+            replacement = italian_ordinal(value) if ordinal else italian_cardinal(value)
+            replacement = _match_case(source, replacement)
+            if replacement != source:
+                replacements.append((run_start, run_end, replacement))
+            continue
+
+        pieces: list[str] = []
+        for component, token_start in flat:
+            raw = text[token_start + component.start:token_start + component.end]
+            if component.english:
+                mapped = (
+                    italian_ordinal(component.value)
+                    if component.ordinal
+                    else _single_italian_word(raw)
+                )
+                if mapped is None:
+                    mapped = raw
+                pieces.append(_match_case(raw, mapped))
+            else:
+                pieces.append(raw)
+        replacement = " ".join(piece for piece in pieces if piece)
+        if replacement != source:
+            replacements.append((run_start, run_end, replacement))
+
+    if not replacements:
+        return text
+    parts: list[str] = []
+    last = 0
+    for start, end, replacement in replacements:
+        parts.append(text[last:start])
+        parts.append(replacement)
+        last = end
+    parts.append(text[last:])
+    return "".join(parts)
+
+
 def _fix_accents(text: str) -> str:
     def replace_match(match: re.Match[str]) -> str:
         source = match.group(0)
@@ -918,6 +1176,7 @@ def normalize_italian_text(text: str, *, complete: bool = True) -> str:
     masked, tokens = _protect_tokens(text)
     masked = _space_text(masked)
     masked = _fix_accents(masked)
+    masked = _replace_mixed_numbers(masked, complete)
     masked = _replace_english_numbers(masked, complete)
     masked = _fix_italian_arithmetic(masked, complete)
     masked = _space_text(masked)

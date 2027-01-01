@@ -249,6 +249,101 @@
       "input": "Due più due e tre",
       "complete": true,
       "expected": "Due più due e tre"
+    },
+    {
+      "input": "eightyquattro",
+      "complete": true,
+      "expected": "ottantaquattro"
+    },
+    {
+      "input": "Quarantadue per due fa eightyquattro.",
+      "complete": true,
+      "expected": "Quarantadue per due fa ottantaquattro."
+    },
+    {
+      "input": "eighty quattro",
+      "complete": true,
+      "expected": "ottantaquattro"
+    },
+    {
+      "input": "eighty-quattro",
+      "complete": true,
+      "expected": "ottantaquattro"
+    },
+    {
+      "input": "ottantaeight",
+      "complete": true,
+      "expected": "ottantotto"
+    },
+    {
+      "input": "twentyuno",
+      "complete": true,
+      "expected": "ventuno"
+    },
+    {
+      "input": "twentythree",
+      "complete": true,
+      "expected": "ventitré"
+    },
+    {
+      "input": "onehundredtwentythree",
+      "complete": true,
+      "expected": "centoventitré"
+    },
+    {
+      "input": "centoeighty",
+      "complete": true,
+      "expected": "centottanta"
+    },
+    {
+      "input": "duehundredcinque",
+      "complete": true,
+      "expected": "duecentocinque"
+    },
+    {
+      "input": "due three",
+      "complete": true,
+      "expected": "due tre"
+    },
+    {
+      "input": "ottanta cinque meno sei fa settantatre",
+      "complete": true,
+      "expected": "ottantacinque meno sei fa settantanove"
+    },
+    {
+      "input": "Ho eightyquattro",
+      "complete": false,
+      "expected": "Ho eightyquattro"
+    },
+    {
+      "input": "Ho eightyquattro",
+      "complete": true,
+      "expected": "Ho ottantaquattro"
+    },
+    {
+      "input": "Ho eightyquattro.",
+      "complete": false,
+      "expected": "Ho ottantaquattro."
+    },
+    {
+      "input": "Eightyquattro",
+      "complete": true,
+      "expected": "Ottantaquattro"
+    },
+    {
+      "input": "EIGHTYQUATTRO",
+      "complete": true,
+      "expected": "OTTANTAQUATTRO"
+    },
+    {
+      "input": "i buoni pasto, le buone persone, un onere, una persona onesta, il milione",
+      "complete": true,
+      "expected": "i buoni pasto, le buone persone, un onere, una persona onesta, il milione"
+    },
+    {
+      "input": "centone",
+      "complete": true,
+      "expected": "centone"
     }
   ],
   "spacing": [

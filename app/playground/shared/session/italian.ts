@@ -845,6 +845,328 @@ function fixItalianArithmetic(text: string, complete: boolean): string {
   return out + text.slice(last);
 }
 
+type MixedComponentKind =
+  | 'unit'
+  | 'teen'
+  | 'tens'
+  | 'hundred'
+  | 'scale'
+  | 'compound'
+  | 'it_hundred'
+  | 'it_scale';
+
+interface MixedComponent {
+  raw: string;
+  value: number;
+  kind: MixedComponentKind;
+  english: boolean;
+  ordinal: boolean;
+  start: number;
+  end: number;
+}
+
+interface WordEntry {
+  start: number;
+  end: number;
+  components: MixedComponent[] | null;
+  kind: 'english' | 'italian' | 'mixed' | null;
+}
+
+const MIXED_WORD_RE = /\p{L}+/gu;
+const MIXED_GAP_RE = /^(?:[ \t]+|[ \t]*-[ \t]*)$/;
+
+function englishNumberComponent(
+  word: string,
+): { value: number; kind: MixedComponentKind; ordinal: boolean } | null {
+  const low = word.toLowerCase();
+  if (low in EN_UNITS) return { value: EN_UNITS[low], kind: 'unit', ordinal: false };
+  if (low in EN_TEENS) return { value: EN_TEENS[low], kind: 'teen', ordinal: false };
+  if (low in EN_TENS) return { value: EN_TENS[low], kind: 'tens', ordinal: false };
+  if (low === 'hundred') return { value: 100, kind: 'hundred', ordinal: false };
+  if (low === 'thousand' || low === 'million' || low === 'billion')
+    return { value: EN_SCALES[low], kind: 'scale', ordinal: false };
+  if (low in EN_ORDINALS) {
+    const [value, kind] = EN_ORDINALS[low];
+    return { value, kind, ordinal: true };
+  }
+  return null;
+}
+
+function italianNumberComponent(
+  word: string,
+): { value: number; kind: MixedComponentKind } | null {
+  const value = italianWordValue(normalizeArithmeticWord(word));
+  if (value === null || !Number.isInteger(value) || value < 0 || value > 1_000_000_000)
+    return null;
+  if (value < 10) return { value, kind: 'unit' };
+  if (value < 20) return { value, kind: 'teen' };
+  if (value < 100) return { value, kind: value % 10 === 0 ? 'tens' : 'compound' };
+  if (value < 1000) return { value, kind: 'it_hundred' };
+  return { value, kind: 'it_scale' };
+}
+
+function segmentTokenComponents(
+  token: string,
+): { components: MixedComponent[]; kind: 'english' | 'italian' | 'mixed' } | null {
+  const english = englishNumberComponent(token);
+  if (english) {
+    return {
+      components: [
+        {
+          raw: token,
+          value: english.value,
+          kind: english.kind,
+          english: true,
+          ordinal: english.ordinal,
+          start: 0,
+          end: token.length,
+        },
+      ],
+      kind: 'english',
+    };
+  }
+  const italian = italianNumberComponent(token);
+  if (italian) {
+    return {
+      components: [
+        {
+          raw: token,
+          value: italian.value,
+          kind: italian.kind,
+          english: false,
+          ordinal: false,
+          start: 0,
+          end: token.length,
+        },
+      ],
+      kind: 'italian',
+    };
+  }
+
+  const memo = new Map<number, MixedComponent[] | null>();
+  const solve = (pos: number): MixedComponent[] | null => {
+    if (pos === token.length) return [];
+    if (memo.has(pos)) return memo.get(pos) ?? null;
+    for (let end = token.length; end > pos; end -= 1) {
+      const piece = token.slice(pos, end);
+      const parsed = englishNumberComponent(piece);
+      if (!parsed) continue;
+      const rest = solve(end);
+      if (!rest) continue;
+      const result: MixedComponent[] = [
+        {
+          raw: piece,
+          value: parsed.value,
+          kind: parsed.kind,
+          english: true,
+          ordinal: parsed.ordinal,
+          start: pos,
+          end,
+        },
+        ...rest,
+      ];
+      memo.set(pos, result);
+      return result;
+    }
+    for (let end = token.length; end > pos; end -= 1) {
+      const piece = token.slice(pos, end);
+      const parsed = italianNumberComponent(piece);
+      if (!parsed) continue;
+      const rest = solve(end);
+      if (!rest) continue;
+      const result: MixedComponent[] = [
+        {
+          raw: piece,
+          value: parsed.value,
+          kind: parsed.kind,
+          english: false,
+          ordinal: false,
+          start: pos,
+          end,
+        },
+        ...rest,
+      ];
+      memo.set(pos, result);
+      return result;
+    }
+    memo.set(pos, null);
+    return null;
+  };
+
+  const components = solve(0);
+  if (!components || !components.some((component) => component.english)) return null;
+  return { components, kind: 'mixed' };
+}
+
+function parseMixedNumberComponents(
+  components: MixedComponent[],
+): [number, boolean] | null {
+  if (!components.length) return null;
+  let total = 0;
+  let current = 0;
+  let lastKind: string | null = null;
+  let hasOrdinal = false;
+  for (let index = 0; index < components.length; index += 1) {
+    const component = components[index];
+    if (component.ordinal) {
+      if (index !== components.length - 1) return null;
+      hasOrdinal = true;
+    }
+    const value = component.value;
+    const kind = component.kind;
+    if (kind === 'unit' || kind === 'teen') {
+      if (lastKind === 'unit' || lastKind === 'teen' || lastKind === 'tens' || lastKind === 'compound') {
+        if (!(lastKind === 'tens' && kind === 'unit' && value >= 1 && value <= 9)) return null;
+      }
+      if (value === 0 && lastKind !== null) return null;
+      current += value;
+      lastKind = kind;
+    } else if (kind === 'tens') {
+      if (lastKind === 'unit' || lastKind === 'teen' || lastKind === 'tens' || lastKind === 'compound')
+        return null;
+      current += value;
+      lastKind = 'tens';
+    } else if (kind === 'compound') {
+      if (
+        lastKind !== null &&
+        lastKind !== 'hundred' &&
+        lastKind !== 'it_hundred' &&
+        lastKind !== 'scale' &&
+        lastKind !== 'it_scale'
+      )
+        return null;
+      current += value;
+      lastKind = 'compound';
+    } else if (kind === 'hundred') {
+      if (lastKind === 'hundred' || lastKind === 'it_hundred' || lastKind === 'compound' || current >= 100)
+        return null;
+      current = Math.max(current, 1) * 100;
+      lastKind = 'hundred';
+    } else if (kind === 'scale') {
+      if (!current) {
+        if (lastKind === 'scale' || lastKind === 'it_scale') return null;
+        current = 1;
+      }
+      total += current * value;
+      current = 0;
+      lastKind = 'scale';
+    } else if (kind === 'it_hundred') {
+      if (
+        lastKind === 'unit' ||
+        lastKind === 'teen' ||
+        lastKind === 'tens' ||
+        lastKind === 'compound' ||
+        lastKind === 'hundred' ||
+        lastKind === 'it_hundred'
+      )
+        return null;
+      current += value;
+      lastKind = 'it_hundred';
+    } else if (kind === 'it_scale') {
+      if (lastKind !== null) return null;
+      total += value;
+      current = 0;
+      lastKind = 'it_scale';
+    } else {
+      return null;
+    }
+  }
+  const result = total + current;
+  if (result < 0) return null;
+  return [result, hasOrdinal];
+}
+
+function replaceMixedNumbers(text: string, complete: boolean): string {
+  const entries: WordEntry[] = [];
+  for (const match of text.matchAll(MIXED_WORD_RE)) {
+    const start = match.index ?? 0;
+    const raw = match[0];
+    const segmented = segmentTokenComponents(raw);
+    entries.push({
+      start,
+      end: start + raw.length,
+      components: segmented ? segmented.components : null,
+      kind: segmented ? segmented.kind : null,
+    });
+  }
+
+  const replacements: Array<{ start: number; end: number; text: string }> = [];
+  let index = 0;
+  while (index < entries.length) {
+    const entry = entries[index];
+    if (!entry.components || !entry.kind) {
+      index += 1;
+      continue;
+    }
+    const run: Array<{
+      start: number;
+      end: number;
+      components: MixedComponent[];
+      kind: 'english' | 'italian' | 'mixed';
+    }> = [{ start: entry.start, end: entry.end, components: entry.components, kind: entry.kind }];
+    index += 1;
+    while (index < entries.length) {
+      const next = entries[index];
+      const gap = text.slice(run[run.length - 1].end, next.start);
+      if (!next.components || !next.kind || !MIXED_GAP_RE.test(gap)) break;
+      run.push({
+        start: next.start,
+        end: next.end,
+        components: next.components,
+        kind: next.kind,
+      });
+      index += 1;
+    }
+
+    const runStart = run[0].start;
+    const runEnd = run[run.length - 1].end;
+    const allEnglish = run.every((item) => item.kind === 'english');
+    const allItalian = run.every((item) => item.kind === 'italian');
+    if (allEnglish || (allItalian && run.length === 1)) continue;
+    if (!complete && runEnd === text.length) continue;
+
+    const flat: Array<{ component: MixedComponent; tokenStart: number }> = [];
+    for (const item of run) {
+      for (const component of item.components) {
+        flat.push({ component, tokenStart: item.start });
+      }
+    }
+    const parsed = parseMixedNumberComponents(flat.map((item) => item.component));
+    const source = text.slice(runStart, runEnd);
+    if (parsed) {
+      const [value, ordinal] = parsed;
+      if (value > 1_000_000_000) continue;
+      let replacement = ordinal ? italianOrdinal(value) : italianCardinal(value);
+      replacement = matchCase(source, replacement);
+      if (replacement !== source) replacements.push({ start: runStart, end: runEnd, text: replacement });
+      continue;
+    }
+
+    const pieces: string[] = [];
+    for (const item of flat) {
+      const { component, tokenStart } = item;
+      const raw = text.slice(tokenStart + component.start, tokenStart + component.end);
+      if (component.english) {
+        const mapped = component.ordinal ? italianOrdinal(component.value) : singleItalianWord(raw);
+        pieces.push(matchCase(raw, mapped ?? raw));
+      } else {
+        pieces.push(raw);
+      }
+    }
+    const replacement = pieces.filter(Boolean).join(' ');
+    if (replacement !== source) replacements.push({ start: runStart, end: runEnd, text: replacement });
+  }
+
+  if (!replacements.length) return text;
+  let out = '';
+  let last = 0;
+  for (const replacement of replacements) {
+    out += text.slice(last, replacement.start) + replacement.text;
+    last = replacement.end;
+  }
+  return out + text.slice(last);
+}
+
 function fixAccents(text: string): string {
   const fixed = text.replace(ACCENT_RE, (_, prefix: string, source: string) => {
     if (LOWERCASE_ONLY_FIXES.has(source.toLowerCase()) && source !== source.toLowerCase())
@@ -904,6 +1226,7 @@ export function normalizeItalianText(
   const { masked, tokens } = protectTokens(text);
   let out = spaceText(masked);
   out = fixAccents(out);
+  out = replaceMixedNumbers(out, options.complete ?? true);
   out = replaceEnglishNumbers(out, options.complete ?? true);
   out = fixItalianArithmetic(out, options.complete ?? true);
   out = spaceText(out);
