@@ -16,9 +16,7 @@
 
 </div>
 
-> **仓库结构：** 当前 DuFlex 实时 Demo 位于 [hub/](hub/README_zh.md)，上一代 Demo 原样保留在 [archive/](archive/README_zh.md)；本地 `llama.cpp-omni` 桥接层位于 [cpp/](cpp/README.md)。
-
-[项目简介](#项目简介) · [核心能力](#核心能力) · [应用内容](#应用内容) · [快速开始](#快速开始) · [配置与限制](#配置与限制) · [开发](#开发) · [常见问题](#常见问题) · [更多应用](#更多应用)
+[项目简介](#项目简介) · [核心能力](#核心能力) · [应用内容](#应用内容) · [快速开始](#快速开始) · [配置与限制](#配置与限制) · [常见问题](#常见问题) · [更多应用](#更多应用)
 
 ## 项目简介
 
@@ -26,7 +24,7 @@ MiniCPM-o 5.5 是全球首个**原生全双工全模态智能体模型**。模�
 
 全双工不只是“说完再回答”。在连续的音视频流中，模型可以边听边看边说：说话时继续接收新指令，工具执行期间继续对话，并随时响应打断、追问和改口。
 
-本仓库通过 [hub/](hub/README_zh.md) 提供五个可直接运行的全双工全模态 Agent 示例，通过 MiniCPM-o 5.5 API 接入模型，可作为构建自定义 Agent 的起点。
+本仓库提供可直接运行的全双工全模态 Agent 示例，通过 MiniCPM-o 5.5 API 接入模型，可作为构建自定义 Agent 的起点。推荐使用 [hub/](hub/README_zh.md) 中的新版 Demo；旧版 Demo 保留在 [archive/](archive/README_zh.md)。
 
 欢迎前往[官方体验平台](https://platform.modelbest.cn/playground/duplex)立即体验。
 
@@ -90,6 +88,15 @@ AI 会先复述一句话：用户做什么、AI 如何回应、屏幕上会出�
 
 除通过 MiniCPM-o 5.5 API 接入外，也可在 Apple Silicon Mac 上本地部署完整推理链路，详见[本地部署指南](https://github.com/tc-mb/llama.cpp-omni/blob/master/docs/SKILL_cn.md)。桥接脚本 `gateway.py` 和 `worker.py` 位于仓库一级目录 [`cpp/`](cpp/README.md)。部署完成后，可按[自建模型服务](#自建模型服务)配置 `hub/.env`。
 
+如果机器性能不足以支撑工具模式（FC），推荐使用旧版 Demo，并以关闭 FC 的方式启动：
+
+```sh
+cd archive/app/playground
+npm ci
+cd ..
+./start.sh local --disable-fc
+```
+
 ### 运行
 
 进入 `hub/` 目录后运行：
@@ -130,48 +137,9 @@ npm start
 - 点击页面右上角「使用说明」，可查看每项服务是否已配置。
 - 工具密钥仅在服务端使用，不下发浏览器。
 
-### 国际站
-
-使用国际站时，在 [ModelBest 国际站](https://platform.modelbest.ai/) 获取 API Key，并在 `.env` 中同时更换地址和 Key：
-
-```sh
-REALTIME_URL=wss://api.modelbest.ai/v1/realtime
-API_KEY=<国际站 API Key>
-```
-
-国际站不支持从中国大陆访问。
-
 ### 自建模型服务
 
 如需接入自建或私有部署的模型服务，将 `REALTIME_URL` 改为对应地址，并按需修改 `REALTIME_MODEL`。服务需要兼容相同的实时协议和 Bearer 鉴权。远端地址须使用 `wss://`，本机地址也可使用 `ws://`。
-
-### 隐私与费用
-
-- 通话会将声音、所选画面、提示词和工具交互发送给模型服务。麦克风静音后，画面和共享屏幕的声音仍会发送。
-- 日常助手开启工具时，默认提示词还会包含设备类型和操作系统（如网页端、macOS），不含浏览器完整标识。
-- 查询内容会发送给对应的第三方服务。定位需要浏览器授权，位置交给高德处理。
-- 应用不保存通话记录、录音或画稿，离开页面前请下载绘本。日常助手的设置和自定义提示词保存在当前浏览器，请勿填写密钥。
-- 通话、绘本配音和第三方查询可能产生费用。
-
-### 其他限制
-
-- 服务仅监听本机，请勿将端口公开到网络。
-- 绘本配音按实时语速生成，每页通常需要数秒，页数越多等待越久。
-- 在浏览器中停止共享屏幕后，日常助手会转为新的语音会话，页面保留对话记录，模型上下文重新开始。
-
-## 开发
-
-以下命令在 `hub/` 目录执行：
-
-| 命令 | 用途 |
-| --- | --- |
-| `npm run dev` | 开发模式，改动后自动重新构建，刷新页面即可查看 |
-| `npm run build` | 类型检查和生产构建 |
-| `npm test` | 单元测试 |
-| `npm run test:relay` | 转发测试，需要 OpenSSL |
-| `npm run test:ui` | 页面测试，需要 Chrome，并先在另一个终端运行应用 |
-
-测试不需要真实密钥。
 
 ## 常见问题
 
@@ -181,6 +149,15 @@ API_KEY=<国际站 API Key>
 <br/>
 
 可以。其余四个场景不受影响，日常助手也能正常聊天；未配置的天气、地图或搜索不会启用。
+
+</details>
+
+<details>
+<summary><b>机器性能不足以支撑工具模式怎么办？</b></summary>
+
+<br/>
+
+推荐使用旧版 Demo，并以 `./start.sh local --disable-fc` 启动，具体命令见[本地部署模型](#本地部署模型)。
 
 </details>
 
@@ -198,7 +175,7 @@ API_KEY=<国际站 API Key>
 
 <br/>
 
-请确认 `REALTIME_URL` 与 `API_KEY` 来自同一个站点，且 Key 有 MiniCPM-o 5.5 的实时权限。国际站不支持从中国大陆访问。
+请确认 `REALTIME_URL` 与 `API_KEY` 来自同一个站点，且 Key 有 MiniCPM-o 5.5 的实时权限。
 
 </details>
 

@@ -16,8 +16,6 @@
 
 </div>
 
-> **Current demo:** Run the commands below from this `hub/` directory. The previous demo is preserved in [`../archive/`](../archive/README.md).
-
 [Overview](#overview) · [Core Capabilities](#core-capabilities) · [Application Contents](#application-contents) · [Quick Start](#quick-start) · [Configuration & Limitations](#configuration--limitations) · [FAQ](#faq)
 
 ## Overview
@@ -84,11 +82,20 @@ The agent first restates the experience in one sentence: what the user does, how
 
 ### Get an API Key
 
-Visit the [ModelBest Platform](https://platform.modelbest.ai/) to get an API key for the international endpoint, `wss://api.modelbest.ai/v1/realtime`. The model is `MiniCPM-o-5.5`.
+Visit the [ModelBest Platform](https://platform.modelbest.ai/) to get an API key. The realtime endpoint is `wss://api.modelbest.ai/v1/realtime`, and the model is `MiniCPM-o-5.5`.
 
 ### Local Model Deployment
 
 In addition to API access, the full inference stack can be deployed locally on Apple Silicon Macs; see the [local deployment guide](https://github.com/tc-mb/llama.cpp-omni/blob/master/docs/SKILL.md). The bridge scripts `gateway.py` and `worker.py` are in [`../cpp/`](../cpp/README.md). After deployment, configure `.env` as described in [Self-hosted Model Service](#self-hosted-model-service).
+
+If the machine cannot comfortably support tool mode (FC), we recommend the previous demo and starting it with FC disabled:
+
+```sh
+cd ../archive/app/playground
+npm ci
+cd ..
+./start.sh local --disable-fc
+```
 
 ### Run
 
@@ -97,14 +104,7 @@ npm ci
 cp -n .env.example .env
 ```
 
-Open `.env` and set the endpoint and your key. The template defaults to the China endpoint, so replace both values together:
-
-```sh
-REALTIME_URL=wss://api.modelbest.ai/v1/realtime
-API_KEY=<your API key>
-```
-
-Then start the application:
+Open `.env` and set `API_KEY`. The template uses `wss://api.modelbest.cn/v1/realtime` by default; update `REALTIME_URL` if you use a different service. Then start the application:
 
 ```sh
 npm start
@@ -134,34 +134,9 @@ To use everything in Daily Assistant, get your own keys for the services below. 
 - Click **Help** in the top-right corner to see which services are configured.
 - Tool keys are used only on the server and are never sent to the browser.
 
-### China Endpoint
-
-To use the China endpoint, get an API key from [ModelBest China](https://platform.modelbest.cn/) and replace both the endpoint and key in `.env`:
-
-```sh
-REALTIME_URL=wss://api.modelbest.cn/v1/realtime
-API_KEY=<your China API key>
-```
-
-The international endpoint is not available from mainland China.
-
 ### Self-hosted Model Service
 
 To use a self-hosted or privately deployed model service, set `REALTIME_URL` to its address and change `REALTIME_MODEL` if needed. The service must support the same real-time protocol and Bearer authentication. Remote addresses must use `wss://`; local addresses can also use `ws://`.
-
-### Privacy and Costs
-
-- Calls send your voice, selected video, prompts, and tool exchanges to the model service. Video and shared-screen audio are still sent while the microphone is muted.
-- With tools on, the default Daily Assistant prompt also includes your device type and operating system (e.g. desktop web, macOS), but not the full browser identifier.
-- Queries are sent to the corresponding third-party services. Location requires browser permission and is processed by AMap.
-- The application does not save call history, recordings, or drawings, so download your storybook before leaving. Daily Assistant settings and custom prompts are stored in this browser; do not enter secrets.
-- Calls, storybook narration, and third-party queries may incur charges.
-
-### Other Limitations
-
-- The server listens on this computer only. Do not expose the port to a network.
-- Storybook narration is generated at real-time speaking speed. Each page usually takes several seconds, so longer books take longer.
-- If you stop screen sharing from the browser, Daily Assistant continues in a new voice session. The chat stays on the page, but the model starts with fresh context.
 
 ## Development
 
@@ -200,7 +175,7 @@ Check the call language: Chinese calls use IQS and English calls use Tavily, reg
 
 <br/>
 
-Make sure `REALTIME_URL` and `API_KEY` come from the same site and the key has real-time access to MiniCPM-o 5.5. The international endpoint is not available from mainland China.
+Make sure `REALTIME_URL` and `API_KEY` come from the same site and the key has real-time access to MiniCPM-o 5.5.
 
 </details>
 

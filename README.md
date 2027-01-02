@@ -16,9 +16,7 @@
 
 </div>
 
-> **Repository layout:** The current DuFlex realtime demo lives in [hub/](hub/README.md), the previous generation is preserved in [archive/](archive/README.md), and the local `llama.cpp-omni` bridge remains in [cpp/](cpp/README.md).
-
-[Overview](#overview) · [Core Capabilities](#core-capabilities) · [Application Contents](#application-contents) · [Quick Start](#quick-start) · [Configuration & Limitations](#configuration--limitations) · [Development](#development) · [FAQ](#faq) · [More Applications](#more-applications)
+[Overview](#overview) · [Core Capabilities](#core-capabilities) · [Application Contents](#application-contents) · [Quick Start](#quick-start) · [Configuration & Limitations](#configuration--limitations) · [FAQ](#faq) · [More Applications](#more-applications)
 
 ## Overview
 
@@ -26,7 +24,7 @@ MiniCPM-o 5.5 is the world's first **native full-duplex omnimodal agent model**.
 
 Full-duplex means more than "finish speaking, then answer." In a continuous audio-visual stream, the model can listen, watch, and speak at the same time: it keeps accepting new instructions while speaking, continues the conversation while tools are running, and responds at any time to interruptions, follow-up questions, and corrections.
 
-The [hub/](hub/README.md) demo provides five runnable full-duplex omni-modal agent examples built on the MiniCPM-o 5.5 API, serving as a starting point for custom agents.
+This repository provides runnable full-duplex omni-modal agent examples built on the MiniCPM-o 5.5 API, serving as a starting point for custom agents. We recommend the new demo in [hub/](hub/README.md); the previous demo is preserved in [archive/](archive/README.md).
 
 Try it now on the [Official Platform](https://platform.modelbest.ai/playground/duplex).
 
@@ -84,11 +82,20 @@ The agent first restates the experience in one sentence: what the user does, how
 
 ### Get an API Key
 
-Visit the [ModelBest Platform](https://platform.modelbest.ai/) to get an API key for the international endpoint, `wss://api.modelbest.ai/v1/realtime`. The model is `MiniCPM-o-5.5`.
+Visit the [ModelBest Platform](https://platform.modelbest.ai/) to get an API key. The realtime endpoint is `wss://api.modelbest.ai/v1/realtime`, and the model is `MiniCPM-o-5.5`.
 
 ### Local Model Deployment
 
 In addition to API access, the full inference stack can be deployed locally on Apple Silicon Macs; see the [local deployment guide](https://github.com/tc-mb/llama.cpp-omni/blob/master/docs/SKILL.md). The bridge scripts `gateway.py` and `worker.py` are in [`cpp/`](cpp/README.md). After deployment, configure `hub/.env` as described in [Self-hosted Model Service](#self-hosted-model-service).
+
+If the machine cannot comfortably support tool mode (FC), we recommend the previous demo and starting it with FC disabled:
+
+```sh
+cd archive/app/playground
+npm ci
+cd ..
+./start.sh local --disable-fc
+```
 
 ### Run
 
@@ -137,48 +144,9 @@ To use everything in Daily Assistant, get your own keys for the services below. 
 - Click **Help** in the top-right corner to see which services are configured.
 - Tool keys are used only on the server and are never sent to the browser.
 
-### China Endpoint
-
-To use the China endpoint, get an API key from [ModelBest China](https://platform.modelbest.cn/) and replace both the endpoint and key in `.env`:
-
-```sh
-REALTIME_URL=wss://api.modelbest.cn/v1/realtime
-API_KEY=<your China API key>
-```
-
-The international endpoint is not available from mainland China.
-
 ### Self-hosted Model Service
 
 To use a self-hosted or privately deployed model service, set `REALTIME_URL` to its address and change `REALTIME_MODEL` if needed. The service must support the same real-time protocol and Bearer authentication. Remote addresses must use `wss://`; local addresses can also use `ws://`.
-
-### Privacy and Costs
-
-- Calls send your voice, selected video, prompts, and tool exchanges to the model service. Video and shared-screen audio are still sent while the microphone is muted.
-- With tools on, the default Daily Assistant prompt also includes your device type and operating system (e.g. desktop web, macOS), but not the full browser identifier.
-- Queries are sent to the corresponding third-party services. Location requires browser permission and is processed by AMap.
-- The application does not save call history, recordings, or drawings, so download your storybook before leaving. Daily Assistant settings and custom prompts are stored in this browser; do not enter secrets.
-- Calls, storybook narration, and third-party queries may incur charges.
-
-### Other Limitations
-
-- The server listens on this computer only. Do not expose the port to a network.
-- Storybook narration is generated at real-time speaking speed. Each page usually takes several seconds, so longer books take longer.
-- If you stop screen sharing from the browser, Daily Assistant continues in a new voice session. The chat stays on the page, but the model starts with fresh context.
-
-## Development
-
-Run these commands from `hub/`:
-
-| Command | Purpose |
-| --- | --- |
-| `npm run dev` | Development mode; rebuilds after changes, then refresh the page |
-| `npm run build` | Type checking and production build |
-| `npm test` | Unit tests |
-| `npm run test:relay` | Relay test; requires OpenSSL |
-| `npm run test:ui` | UI tests; requires Chrome and the application running in another terminal |
-
-Tests do not need real keys.
 
 ## FAQ
 
@@ -188,6 +156,15 @@ Tests do not need real keys.
 <br/>
 
 Yes. The other four scenes are unaffected, and Daily Assistant can still chat; weather, maps, or search stay disabled until configured.
+
+</details>
+
+<details>
+<summary><b>What if the machine cannot support tool mode?</b></summary>
+
+<br/>
+
+Use the previous demo with FC disabled: `./start.sh local --disable-fc`. See [Local Model Deployment](#local-model-deployment) for the full command.
 
 </details>
 
@@ -205,7 +182,7 @@ Check the call language: Chinese calls use IQS and English calls use Tavily, reg
 
 <br/>
 
-Make sure `REALTIME_URL` and `API_KEY` come from the same site and the key has real-time access to MiniCPM-o 5.5. The international endpoint is not available from mainland China.
+Make sure `REALTIME_URL` and `API_KEY` come from the same site and the key has real-time access to MiniCPM-o 5.5.
 
 </details>
 
