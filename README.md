@@ -24,8 +24,6 @@ MiniCPM-o 5.5 is the world's first **native full-duplex omnimodal agent model**.
 
 Full-duplex means more than "finish speaking, then answer." In a continuous audio-visual stream, the model can listen, watch, and speak at the same time: it keeps accepting new instructions while speaking, continues the conversation while tools are running, and responds at any time to interruptions, follow-up questions, and corrections.
 
-This repository provides runnable full-duplex omni-modal agent examples built on the MiniCPM-o 5.5 API, serving as a starting point for custom agents. We recommend the new demo in [hub/](hub/README.md); the previous demo is preserved in [archive/](archive/README.md).
-
 Try it now on the [Official Platform](https://platform.modelbest.ai/playground/duplex).
 
 ## Core Capabilities
@@ -54,23 +52,11 @@ Try it now on the [Official Platform](https://platform.modelbest.ai/playground/d
 - **Chat and Unit views**: See replies and tool calls in **Chat**, or inspect inputs, speech, thoughts, and tool calls one by one in **Unit**.
 - **Settings**: Choose audio devices and toggle captions. **Developer options** adds playback buffering, resolution and slicing for Daily Assistant and Eagle-Eye Judge, and prompt editing for Daily Assistant.
 
-### Customization
-
-| Layer | What you can customize |
-| --- | --- |
-| Model access | Set the model service endpoint, API key, and model name in `.env`; all scenes share one [real-time protocol](hub/src/scenes/realtime.ts). |
-| Input and context | Microphone, camera, screen, canvas, and local files; system prompts, voice, and audio/video parameters. |
-| Scenes and state | Each [scene](hub/src/scenes/) defines its own task prompt, tools, and local UI; modify, remove, or add scenes as needed. |
-| Tools and actions | Connect third-party APIs in the [local server](hub/server/tools.mjs), with results rendered as speech, annotations, or cards. |
-| UI and presentation | Reuse the [call controller](hub/src/call.ts) while replacing or extending React views and cards. |
-
 ### Create a Scene with AI
 
 One of the most interesting parts of `hub/` is that it also teaches an AI coding agent how to build the next scene. The repository includes a [create-scene](hub/.agents/skills/create-scene/SKILL.md) skill for Claude Code and Codex, with a [Claude Code entry point](hub/.claude/skills/create-scene/SKILL.md). Open `hub/` in either tool and describe your idea in plain language, for example:
 
 > Add a new scene where the AI gives one clue at a time, I guess the animal, and each correct guess scores a point.
-
-The agent first restates the experience in one sentence: what the user does, how the AI responds, and what appears on screen. It then starts from the closest built-in scene and builds the new page, prompts, tools, bilingual introduction, icon fallback, and tests. New scenes live in `hub/src/scenes/<id>/` and appear on the home page automatically, with no scene list to edit. Missing icons or illustrations can stay as placeholders; if a scene needs licensed recordings or a real paid call, the skill says so first.
 
 ## Quick Start
 
@@ -122,27 +108,7 @@ npm start
 
 Open <http://127.0.0.1:18805> and choose a scene to start. You can preview the interface without an API key. Restart the server after editing `.env`.
 
-> [!IMPORTANT]
-> Weather, maps, and web search in Daily Assistant require additional third-party services. See [Services for Daily Assistant](#services-for-daily-assistant). The other four scenes only need a MiniCPM-o 5.5 API key.
-
 ## Configuration & Limitations
-
-### Services for Daily Assistant
-
-To use everything in Daily Assistant, get your own keys for the services below. Copy `.env.example` to `.env`, then fill in the URL and key for each service. Default URLs are already in `.env.example`, so you usually only need to add the keys.
-
-| Feature | Service | Settings in `.env` |
-| --- | --- | --- |
-| Location, place search, routes, and maps | [AMap Web Service](https://console.amap.com/) | `AMAP_BASE_URL`, `AMAP_API_KEY` |
-| Current weather and three-day forecasts | [WeatherAPI](https://www.weatherapi.com/) | `WEATHERAPI_BASE_URL`, `WEATHERAPI_KEY` |
-| Web search in Chinese calls | [Alibaba Cloud IQS](https://aisearch.aliyun.com/) | `IQS_SEARCH_URL`, `IQS_API_KEY` |
-| Web search in English calls | [Tavily](https://docs.tavily.com/documentation/api-reference/endpoint/search) | `TAVILY_SEARCH_URL`, `TAVILY_API_KEY` |
-
-- Place searches and routes with a city name may use extra AMap requests to resolve the region in real time (`/v5/district/global`). These requests use the same Web Service key. Include the country for ambiguous names, e.g. `London, Canada`.
-- Search follows the **call language**, and the two providers do not replace each other. Configure only IQS if you only use Chinese calls, or only Tavily if you only use English calls.
-- Tools without configuration are not exposed to the model. The application still starts, and voice chat and features that do not depend on these services work normally.
-- Click **Help** in the top-right corner to see which services are configured.
-- Tool keys are used only on the server and are never sent to the browser.
 
 ### Self-hosted Model Service
 

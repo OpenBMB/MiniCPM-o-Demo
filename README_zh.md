@@ -24,8 +24,6 @@ MiniCPM-o 5.5 是全球首个**原生全双工全模态智能体模型**。模�
 
 全双工不只是“说完再回答”。在连续的音视频流中，模型可以边听边看边说：说话时继续接收新指令，工具执行期间继续对话，并随时响应打断、追问和改口。
 
-本仓库提供可直接运行的全双工全模态 Agent 示例，通过 MiniCPM-o 5.5 API 接入模型，可作为构建自定义 Agent 的起点。推荐使用 [hub/](hub/README_zh.md) 中的新版 Demo；旧版 Demo 保留在 [archive/](archive/README_zh.md)。
-
 欢迎前往[官方体验平台](https://platform.modelbest.cn/playground/duplex)立即体验。
 
 ## 核心能力
@@ -54,23 +52,11 @@ MiniCPM-o 5.5 是全球首个**原生全双工全模态智能体模型**。模�
 - **对话与 Unit**：在「对话」中查看回复和工具调用，在「Unit」中逐条查看输入、语音、思考和工具调用。
 - **设置**：可选择音频设备、开关字幕。打开「开发者选项」后，可调整播放缓冲；日常助手和眼力裁判还可调整分辨率与切片，日常助手可编辑提示词。
 
-### 可定制项
-
-| 层次 | 可定制内容 |
-| --- | --- |
-| 模型接入 | 在 `.env` 中设置模型服务地址、API Key 和模型名；[实时协议](hub/src/scenes/realtime.ts)由各场景共用。 |
-| 输入与上下文 | 麦克风、摄像头、屏幕、画布与本地文件；系统提示、音色和音视频参数。 |
-| 场景与状态 | 每个[场景](hub/src/scenes/)自行定义任务提示、工具和本地界面，可按需修改、删除或新增。 |
-| 工具与动作 | 在[本地服务](hub/server/tools.mjs)中接入第三方接口，并将结果映射为语音、标注或卡片。 |
-| 界面与呈现 | 复用[通话控制](hub/src/call.ts)，替换或扩展 React 界面和卡片。 |
-
 ### 用 AI 新增场景
 
 `hub/` 最有意思的地方之一，是它把“怎么做一个场景”也交给了 AI。仓库自带 [create-scene](hub/.agents/skills/create-scene/SKILL.md) skill（同时提供 [Claude Code 入口](hub/.claude/skills/create-scene/SKILL.md)），可在 Claude Code 或 Codex 中使用。在 `hub/` 目录打开工具后，不需要先理解实时协议或前端结构，直接说出想法即可，例如：
 
 > 帮我新增一个场景：AI 每次说一条线索，我来猜是什么动物，猜对了加一分。
-
-AI 会先复述一句话：用户做什么、AI 如何回应、屏幕上会出现什么。然后它会从最接近的内置场景出发，完成新场景的页面、提示词、工具、中英文介绍、图标占位和测试。新场景放在 `hub/src/scenes/<id>/`，会自动出现在首页，不需要修改场景列表。缺少图标或插画时，使用占位内容即可；涉及授权录音或真实模型调用时，skill 也会先说明。
 
 ## 快速开始
 
@@ -115,27 +101,7 @@ npm start
 
 打开 <http://127.0.0.1:18805>，选择场景即可开始体验。不填 API Key 也可以预览界面。修改 `.env` 后需要重启服务。
 
-> [!IMPORTANT]
-> 日常助手的天气、地图和联网搜索需要另外配置第三方服务，见[日常助手所需的服务](#日常助手所需的服务)。其余四个场景只需要 MiniCPM-o 5.5 API Key。
-
 ## 配置与限制
-
-### 日常助手所需的服务
-
-要使用日常助手的完整功能，需要自行申请以下服务的 Key。将 `.env.example` 复制为 `.env` 后，填入对应的 URL 和 Key。`.env.example` 已写好各服务的默认 URL，通常只需填写 Key。
-
-| 功能 | 服务 | `.env` 中的配置 |
-| --- | --- | --- |
-| 定位、地点搜索、路线和地图 | [高德地图 Web 服务](https://console.amap.com/) | `AMAP_BASE_URL`、`AMAP_API_KEY` |
-| 实时天气和三天预报 | [WeatherAPI](https://www.weatherapi.com/) | `WEATHERAPI_BASE_URL`、`WEATHERAPI_KEY` |
-| 中文通话的联网搜索 | [阿里云 IQS](https://aisearch.aliyun.com/) | `IQS_SEARCH_URL`、`IQS_API_KEY` |
-| 英文通话的联网搜索 | [Tavily](https://docs.tavily.com/documentation/api-reference/endpoint/search) | `TAVILY_SEARCH_URL`、`TAVILY_API_KEY` |
-
-- 按城市名搜索地点或规划路线时，可能额外调用高德行政区划接口（`/v5/district/global`）实时查询编码，复用同一个 Web 服务 Key。遇到同名城市可加上国家，如「加拿大伦敦」。
-- 搜索服务跟随**通话语言**，不会互相替代。只用中文通话配置 IQS 即可，只用英文通话配置 Tavily 即可。
-- 未配置的工具不会暴露给模型，应用仍可启动，语音聊天和不依赖这些服务的功能可正常使用。
-- 点击页面右上角「使用说明」，可查看每项服务是否已配置。
-- 工具密钥仅在服务端使用，不下发浏览器。
 
 ### 自建模型服务
 
