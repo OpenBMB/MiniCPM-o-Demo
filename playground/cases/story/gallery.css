@@ -1,8 +1,0 @@
-.card.story .cover {
-  background-image: url("./cover.svg");
-  background-size: contain;
-  width: 86%;
-}
-.card.story[aria-pressed="true"] {
-  background: linear-gradient(150deg, #fff 6%, #fff8e5 70%, #ffefdc);
-}

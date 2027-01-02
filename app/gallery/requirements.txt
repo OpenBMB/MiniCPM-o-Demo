@@ -1,7 +1,0 @@
-# 场景服务依赖（不需要 PyTorch / 模型 SDK）
-fastapi
-uvicorn
-pydantic
-httpx
-
-e2b-code-interpreter>=2.10,<3

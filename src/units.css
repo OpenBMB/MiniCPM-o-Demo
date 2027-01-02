@@ -1,0 +1,221 @@
+.unit-view {
+  position: relative;
+  display: flex;
+  min-height: 0;
+  flex: 1;
+}
+.unit-list {
+  flex: 1;
+  min-width: 0;
+  padding: 12px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.unit-content {
+  min-height: 95%;
+}
+.unit-content > * + * {
+  margin-top: 8px;
+}
+.unit-card,
+.unit-group {
+  background: white;
+  border-radius: 12px;
+  box-shadow: inset 0 0 0 1px hsl(var(--border) / 0.7);
+  font-size: 12px;
+  line-height: 20px;
+}
+.unit-card {
+  position: relative;
+  padding: 12px 12px 12px 20px;
+  overflow-wrap: anywhere;
+}
+.unit-stripe {
+  position: absolute;
+  left: 7px;
+  top: 12px;
+  bottom: 12px;
+  border-radius: 3px;
+  width: 3px;
+}
+.unit-card header,
+.unit-group summary,
+.unit-card header span {
+  display: flex;
+  align-items: center;
+  gap: 4px 8px;
+  font-weight: 500;
+}
+.unit-card header {
+  flex-wrap: wrap;
+  border-bottom: 1px solid hsl(var(--foreground) / 0.1);
+  padding-bottom: 8px;
+}
+.unit-card header span {
+  gap: 4px;
+}
+.unit-card strong,
+.unit-code,
+.unit-card dt,
+.unit-card small {
+  font-family: monospace;
+}
+.unit-card dl {
+  display: grid;
+  grid-template-columns: 92px minmax(0, 1fr);
+  gap: 6px 8px;
+  margin: 8px 0 0;
+}
+.unit-card dd {
+  margin: 0;
+  white-space: pre-wrap;
+}
+.unit-card dd > div + div {
+  margin-top: 6px;
+}
+.unit-card dt,
+.unit-card small {
+  font-size: 11px;
+  color: hsl(var(--foreground) / 0.72);
+}
+.unit-speech {
+  font-size: 14px;
+}
+.unit-card [data-clamp] {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+}
+.unit-speech[data-clamp] {
+  -webkit-line-clamp: 3;
+}
+.unit-expand {
+  color: #5758e8;
+  padding: 3px 0;
+  font-size: 12px;
+  gap: 4px;
+}
+.unit-expand svg {
+  width: 12px;
+  height: 12px;
+}
+.unit-group .unit-card {
+  border-top: 1px solid hsl(var(--border) / 0.65);
+  border-radius: 0;
+  box-shadow: none;
+}
+.unit-group summary {
+  position: relative;
+  min-height: 44px;
+  padding: 0 12px 0 16px;
+  cursor: pointer;
+  list-style: none;
+}
+.unit-group summary::-webkit-details-marker {
+  display: none;
+}
+.unit-group summary svg,
+.unit-follow svg {
+  width: 14px;
+  height: 14px;
+}
+.unit-group summary svg:last-child,
+.unit-live {
+  margin-left: auto;
+}
+.unit-group[open] summary svg:last-child,
+.unit-expand[aria-expanded='true'] svg {
+  transform: rotate(180deg);
+}
+.unit-follow {
+  position: absolute;
+  bottom: 12px;
+  left: 50%;
+  transform: translateX(-50%);
+  border: 1px solid hsl(var(--border));
+  box-shadow: 0 4px 16px #16183818;
+  background: white;
+  padding: 7px 12px;
+  font-size: 12px;
+}
+.unit-ruler {
+  position: absolute;
+  top: 12%;
+  right: 0;
+  z-index: 5;
+  display: flex;
+  flex-direction: column;
+}
+.unit-ruler > button {
+  position: relative;
+  width: 34px;
+  height: 21px;
+  justify-content: flex-end;
+  padding: 0 6px;
+}
+.unit-ruler > button:hover:not(:disabled) {
+  background: transparent;
+}
+.unit-ruler > button i {
+  width: 20px;
+  height: 2.5px;
+  border-radius: 4px;
+  opacity: 0.72;
+  transform-origin: right center;
+  transform: scaleX(0.45);
+}
+.unit-ruler > button[data-active='true'] i {
+  transform: scaleX(0.75);
+  opacity: 0.9;
+}
+.unit-ruler > button:has(+ button:hover) i,
+.unit-ruler > button:hover + button i {
+  transform: scaleX(0.65);
+  opacity: 0.88;
+}
+.unit-ruler > button[data-active='true']:has(+ button:hover) i,
+.unit-ruler > button:hover + button[data-active='true'] i {
+  transform: scaleX(0.86);
+  opacity: 0.96;
+}
+.unit-ruler > button:is(:hover, :focus-visible) i {
+  transform: scale(1, 1.25);
+  opacity: 1;
+}
+.unit-ruler > button[aria-pressed='true'] i {
+  transform: scale(1.08, 1.4);
+  opacity: 1;
+}
+.unit-ruler > button[aria-pressed='true']::before {
+  content: '';
+  position: absolute;
+  left: 1px;
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: var(--purple);
+}
+.unit-peek {
+  position: absolute;
+  top: 0;
+  right: calc(100% + 10px);
+  width: min(26rem, 55vw);
+  max-height: 50vh;
+  overflow: auto;
+  border: 1px solid hsl(var(--border) / 0.75);
+  border-radius: 16px;
+  background: white;
+  box-shadow: 0 12px 32px -8px #1e264228;
+}
+.unit-peek .unit-card {
+  box-shadow: none;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .unit-ruler > button i,
+  .unit-peek {
+    transition:
+      transform 0.2s,
+      opacity 0.2s;
+  }
+}

@@ -1,0 +1,287 @@
+/* 游戏画布与计分使用同一套游戏内配色，限定在水果侠客内部。 */
+.activity[data-id='play-fruit'] {
+  .activity-workspace {
+    width: 100%;
+    height: 100%;
+    min-width: 0;
+    overflow: hidden;
+    border-radius: var(--playground-card-radius);
+    container: orchard / size;
+  }
+
+  /* Keep the game in normal flow so its React host never collapses to zero height. */
+  .activity-host,
+  .fruit-wait,
+  .fruit-game {
+    width: 100%;
+    height: 100%;
+  }
+
+  .fruit-wait,
+  .fruit-game {
+    display: grid;
+    color: #fff3dd;
+    background: #26151d;
+    font-variant-numeric: tabular-nums;
+  }
+  .fruit-wait {
+    justify-items: center;
+    align-content: safe center;
+    gap: clamp(4px, 3cqh, 20px);
+    padding: 8px;
+    text-align: center;
+    overflow: auto;
+    background: radial-gradient(ellipse at 50% 40%, #593744, #26151d 80%);
+  }
+  .fruit-wait img {
+    width: min(34cqw, 44cqh, 144px);
+  }
+  .fruit-wait strong {
+    max-width: 100%;
+    text-wrap: balance;
+    overflow-wrap: anywhere;
+    font-size: clamp(15px, min(6.5cqw, 13cqh), 28px);
+    line-height: 1.4;
+  }
+
+  .fruit-game {
+    grid-template-columns: minmax(0, 1fr) clamp(215px, 30cqw, 330px);
+    grid-template-rows: 100%;
+    user-select: none;
+  }
+  .fruit-arena {
+    position: relative;
+    min-width: 0;
+    min-height: 0;
+    overflow: hidden;
+    container: arena / size;
+  }
+  .fruit-field {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    touch-action: none;
+    cursor: crosshair;
+  }
+  .fruit-top {
+    position: absolute;
+    z-index: 2;
+    inset: clamp(6px, 3cqh, 18px) 3% auto;
+    display: flex;
+    align-items: flex-start;
+    gap: clamp(6px, 3cqw, 24px);
+    pointer-events: none;
+    text-shadow: 0 2px 5px #180810;
+    line-height: 1.15;
+  }
+  .fruit-score {
+    color: #a5f8ff;
+  }
+  .fruit-player {
+    color: #ffda65;
+  }
+  .fruit-top strong,
+  .fruit-clock {
+    display: block;
+    white-space: nowrap;
+    font-weight: 900;
+    font-size: clamp(15px, min(5.6cqw, 11cqh), 44px);
+  }
+  .fruit-top strong {
+    font-style: italic;
+    animation: fruit-punch 240ms ease-out;
+  }
+  @keyframes fruit-punch {
+    from {
+      transform: scale(1.1);
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .fruit-top strong {
+      animation: none;
+    }
+  }
+  .fruit-top b {
+    display: block;
+    margin-top: 4px;
+    font-size: clamp(12px, 2.5cqw, 16px);
+    white-space: nowrap;
+  }
+  .fruit-clock,
+  .fruit-tools {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin-left: auto;
+  }
+  .fruit-clock.rush {
+    color: #ff9879;
+  }
+  .fruit-tools {
+    pointer-events: auto;
+  }
+  .fruit-tools button {
+    padding: 0;
+    width: 44px;
+    height: 44px;
+    color: #fff4db;
+    background: #20131bab;
+    border: 1px solid #ffebb744;
+    backdrop-filter: blur(8px);
+  }
+  .fruit-tools button:not(:disabled):hover {
+    background: #8f4829;
+    color: #fff4db;
+  }
+  @container arena (max-width: 390px) {
+    .fruit-clock svg {
+      display: none;
+    }
+
+    .fruit-top {
+      gap: 6px;
+    }
+  }
+
+  .fruit-done {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    justify-content: center;
+    align-content: safe center;
+    gap: clamp(5px, 3cqh, 18px);
+    padding: 8px;
+    overflow: auto;
+    background: radial-gradient(ellipse at center, #422834, #21131b);
+    font-size: clamp(14px, 4cqw, 22px);
+  }
+  .fruit-done b {
+    text-align: center;
+    font-size: clamp(18px, 5cqw, 32px);
+  }
+  .fruit-done div {
+    display: grid;
+    grid-template-columns: 1.1fr 1.5fr 1fr;
+    gap: 8px;
+    align-items: center;
+    white-space: nowrap;
+  }
+  .fruit-done strong {
+    font-size: clamp(16px, 5.5cqw, 36px);
+    text-align: right;
+  }
+  .fruit-done span:last-child {
+    text-align: right;
+  }
+
+  .fruit-feed {
+    background: linear-gradient(150deg, #2c1c21, #170f14 70%);
+    border-left: 1px solid #fbd7ac33;
+    min-width: 0;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    justify-content: safe center;
+    gap: clamp(10px, 3cqh, 24px);
+    padding: clamp(12px, 1.6cqw, 24px);
+    text-align: left;
+    font-size: 14px;
+    line-height: 1.45;
+    overflow: auto;
+  }
+  .fruit-feed h3,
+  .fruit-feed figcaption {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 1em;
+    font-weight: 600;
+    margin: 0 0 6px;
+  }
+  .fruit-preview {
+    margin: 0;
+  }
+  .fruit-preview svg {
+    color: #a5f8ff;
+  }
+  .fruit-view {
+    border-radius: 10px;
+    background: #100a0d;
+    overflow: hidden;
+    height: clamp(70px, 26cqh, 220px);
+  }
+  .fruit-view img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+  }
+  .fruit-values ul {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 4px 8px;
+    padding: 0;
+    margin: 0;
+  }
+  .fruit-values li {
+    display: flex;
+    align-items: center;
+    gap: 3px;
+  }
+  .fruit-values canvas {
+    width: clamp(26px, 6.5cqh, 40px);
+    height: auto;
+  }
+  .fruit-values li span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .fruit-values strong,
+  .fruit-tips svg {
+    color: #ffda93;
+  }
+  .fruit-tips p {
+    margin: 0;
+    color: #e4d4cb;
+  }
+  .fruit-tips p + p {
+    margin-top: 4px;
+  }
+  @container orchard (max-height: 435px) {
+    .fruit-feed {
+      gap: 8px;
+      padding: 10px;
+      font-size: 13px;
+    }
+    .fruit-tips p + p {
+      display: none;
+    }
+  }
+
+  @container orchard (max-height: 329px) {
+    .fruit-game {
+      grid-template-columns: minmax(0, 1fr) 180px;
+    }
+    .fruit-feed {
+      padding: 6px;
+      gap: 4px;
+    }
+    .fruit-tips {
+      display: none;
+    }
+    .fruit-values ul {
+      gap: 0;
+    }
+    .fruit-values canvas {
+      width: 24px;
+    }
+  }
+
+  .fruit-game[data-over] {
+    grid-template: 100% / 100%;
+  }
+}

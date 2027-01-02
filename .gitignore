@@ -8,5 +8,6 @@ __pycache__/
 .env
 .env.*
 !.env.example
+.DS_Store
 worktree-readme.md
 CLEANUP_CHECKLIST.local.md

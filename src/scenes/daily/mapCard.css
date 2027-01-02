@@ -1,0 +1,517 @@
+.dc-itinerary {
+  display: grid;
+  min-width: 0;
+  gap: 0.75rem;
+  font-variant-emoji: text;
+}
+.dc-itinerary-panel {
+  position: relative;
+  display: flex;
+  min-width: 0;
+  min-height: 0;
+  flex-direction: column;
+}
+.dc-itinerary-details {
+  display: grid;
+  min-width: 0;
+  align-content: start;
+  gap: 0.7rem;
+}
+.dc-panel-header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding-top: 0.1rem;
+}
+.dc-panel-title {
+  margin: 0;
+  color: hsl(var(--foreground));
+  font-size: 1.125rem;
+  font-weight: 700;
+  line-height: 1.35;
+  letter-spacing: -0.02em;
+}
+.dc-panel-count {
+  flex: none;
+  color: hsl(var(--muted-foreground));
+  font-size: 0.8125rem;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+.dc-map-title-chip {
+  position: absolute;
+  top: 0.75rem;
+  left: 0.75rem;
+  z-index: 460;
+  display: grid;
+  gap: 2px;
+  max-width: calc(100% - 1.5rem);
+  padding: 0.6rem 0.9rem;
+  border-radius: 12px;
+  background: hsl(var(--card) / 0.94);
+  color: hsl(var(--foreground));
+  box-shadow: 0 8px 22px -8px hsl(var(--foreground) / 0.18);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  pointer-events: none;
+}
+.dc-map-title-text {
+  margin: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 0.9375rem;
+  font-weight: 650;
+  line-height: 1.3;
+  letter-spacing: -0.015em;
+}
+.dc-map-title-source {
+  color: hsl(var(--muted-foreground));
+  font-size: 0.72rem;
+  line-height: 1.25;
+}
+.dc-map-frame {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  border: 0;
+  /* 保留静态图左下角的高德标识与审图号。 */
+  border-radius: 14px 14px 6px 6px;
+  background-color: hsl(var(--muted));
+}
+.dc-map-frame .dc-route-map {
+  isolation: isolate;
+  width: 100%;
+  height: clamp(11rem, 32svh, 18rem);
+  font-family: inherit;
+  background-color: hsl(var(--muted));
+}
+@supports (height: 100cqh) {
+  .dc-floating-card .dc-map-frame .dc-route-map {
+    height: clamp(9.5rem, calc(40cqh - 1.5rem), 16rem);
+  }
+}
+.dc-route-map .dc-route-path {
+  stroke: hsl(var(--primary));
+  stroke-opacity: 1;
+}
+.dc-route-map .dc-route-path.is-approximate {
+  stroke-dasharray: 6 7;
+  stroke-opacity: 0.85;
+}
+.dc-route-map .dc-route-casing {
+  stroke: hsl(var(--card));
+  stroke-opacity: 0.96;
+}
+.dc-route-map .dc-route-casing.is-approximate {
+  stroke-opacity: 0.72;
+}
+
+/* 经典水滴形地图图钉 + 选中态毛玻璃地名浮签：底部尖端精确锚定地理坐标，编号保持正立居中。 */
+.dc-route-map .dc-pin {
+  width: 28px;
+  height: 34px;
+  line-height: 1;
+  background: transparent;
+  border: 0;
+}
+.dc-route-map .dc-pin-inner {
+  position: relative;
+  display: inline-flex;
+  width: 28px;
+  height: 34px;
+  align-items: flex-start;
+  justify-content: center;
+  padding-top: 1px;
+}
+.dc-route-map .dc-pin-dot {
+  display: inline-flex;
+  width: 26px;
+  height: 26px;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border-radius: 50% 50% 50% 0;
+  border: 2px solid hsl(var(--card));
+  background: hsl(var(--primary));
+  color: hsl(var(--primary-foreground));
+  box-shadow: 0 4px 10px -2px hsl(var(--foreground) / 0.28);
+  transform: rotate(-45deg);
+  transition:
+    transform 150ms ease,
+    box-shadow 150ms ease;
+}
+.dc-route-map .dc-pin-num {
+  display: inline-block;
+  transform: rotate(45deg);
+  font-size: 12px;
+  font-family: inherit;
+  font-weight: 700;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  font-variant-emoji: text;
+}
+.dc-route-map .dc-pin.is-origin .dc-pin-dot,
+.dc-route-map .dc-pin.is-selected .dc-pin-dot {
+  background: hsl(var(--primary));
+  color: hsl(var(--primary-foreground));
+}
+.dc-route-map .dc-pin.is-selected .dc-pin-dot {
+  box-shadow:
+    0 0 0 4px hsl(var(--primary) / 0.24),
+    0 6px 14px -2px hsl(var(--foreground) / 0.3);
+  transform: rotate(-45deg) scale(1.1);
+}
+.dc-route-map .dc-pin-tag {
+  position: absolute;
+  top: 14px;
+  left: calc(100% + 4px);
+  transform: translateY(-50%);
+  max-width: 7.5rem;
+  overflow: hidden;
+  padding: 2px 8px;
+  border: 0;
+  border-radius: 9999px;
+  background: hsl(var(--card) / 0.94);
+  color: hsl(var(--foreground));
+  box-shadow: 0 3px 10px -4px hsl(var(--foreground) / 0.22);
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1.35;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  pointer-events: none;
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+}
+
+.dc-map-controls {
+  position: absolute;
+  top: auto;
+  bottom: 0.625rem;
+  right: 0.625rem;
+  z-index: 460;
+  display: grid;
+  border: 0;
+  border-radius: 10px;
+  background: hsl(var(--card) / 0.94);
+  box-shadow: 0 4px 12px -4px hsl(var(--foreground) / 0.18);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  transition: opacity 160ms ease;
+}
+@media (hover: hover) and (pointer: fine) {
+  .dc-map-controls {
+    opacity: 0;
+  }
+  .dc-map-frame:is(:hover, :focus-within) .dc-map-controls {
+    opacity: 1;
+  }
+}
+.dc-map-controls button {
+  width: 2rem;
+  height: 2rem;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  color: hsl(var(--foreground));
+}
+.dc-map-controls button:disabled {
+  opacity: 0.4;
+}
+.dc-map-controls button svg {
+  width: 15px;
+  height: 15px;
+}
+.dc-map-controls button + button {
+  border-top: 1px solid hsl(var(--border) / 0.62);
+}
+.dc-map-status {
+  position: absolute;
+  bottom: 1.5rem;
+  left: 0.5rem;
+  z-index: 460;
+  max-width: calc(100% - 6rem);
+  border-radius: 6px;
+  background: hsl(var(--card) / 0.94);
+  color: hsl(var(--muted-foreground));
+  padding: 0.18rem 0.45rem;
+  font-size: 0.68rem;
+  line-height: 1.45;
+  pointer-events: none;
+}
+
+.dc-mode-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.38rem;
+}
+.dc-mode-pills .dc-mode-pill {
+  display: inline-flex;
+  max-width: 100%;
+  align-items: center;
+  height: auto;
+  min-height: 30px;
+  gap: 0.35rem;
+  padding: 0.25rem 0.65rem;
+  border: 0;
+  border-radius: 9999px;
+  background: hsl(var(--muted) / 0.55);
+  color: hsl(var(--muted-foreground));
+  font-size: 0.76rem;
+  font-weight: 500;
+  line-height: 1.25;
+  box-shadow: none;
+}
+.dc-mode-pills .dc-mode-pill[aria-pressed='false']:not(:disabled):hover {
+  border: 0;
+  background: hsl(var(--muted));
+  color: hsl(var(--foreground));
+}
+/* 已选路线在悬停时仍保持选中色，覆盖通用 ghost 按钮的悬停样式。 */
+.dc-itinerary .dc-mode-pills .dc-mode-pill[aria-pressed='true'],
+.dc-itinerary .dc-mode-pills .dc-mode-pill[aria-pressed='true']:not(:disabled):hover {
+  border: 0;
+  background: hsl(var(--primary) / 0.12);
+  color: hsl(var(--primary));
+  font-weight: 600;
+}
+.dc-mode-pill-label {
+  min-width: 0;
+  max-width: 12.5rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.dc-mode-pill-meta {
+  font-variant-numeric: tabular-nums;
+  opacity: 0.88;
+}
+
+.dc-route-inline-summary {
+  color: hsl(var(--muted-foreground));
+  font-size: 0.82rem;
+  font-weight: 500;
+  line-height: 1.4;
+  font-variant-numeric: tabular-nums;
+}
+.dc-itinerary :is(.dc-route-copy, .dc-stop-copy) {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+  gap: 3px;
+}
+.dc-itinerary strong {
+  font-size: 0.9375rem;
+  font-weight: 650;
+  line-height: 1.42;
+}
+.dc-itinerary small {
+  color: hsl(var(--muted-foreground));
+  font-size: 0.8125rem;
+  font-variant-numeric: normal;
+  line-height: 1.5;
+}
+.dc-stops {
+  --dc-stop-pad-x: 0px;
+  --dc-stop-badge: 28px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.dc-stops li {
+  position: relative;
+}
+.dc-stops li + li {
+  border-top: 1px solid hsl(var(--border) / 0.42);
+}
+.dc-stops .dc-stop {
+  position: relative;
+  display: flex;
+  min-height: 2.95rem;
+  height: auto;
+  width: calc(100% + var(--dc-stop-pad-x) * 2);
+  margin-inline: calc(var(--dc-stop-pad-x) * -1);
+  padding: 0.68rem var(--dc-stop-pad-x);
+  gap: 0.8rem;
+  justify-content: flex-start;
+  align-items: flex-start;
+  font-family: inherit;
+  color: hsl(var(--foreground));
+  background: transparent;
+  border-radius: 10px;
+  border: 0;
+  box-shadow: none;
+  line-height: 1.4;
+  white-space: normal;
+  text-align: start;
+  transition: background-color 140ms ease;
+}
+.dc-stops .dc-stop {
+  cursor: pointer;
+}
+.dc-stops .dc-stop:not(:disabled):hover {
+  background: hsl(var(--muted) / 0.48);
+  color: hsl(var(--foreground));
+}
+.dc-stops .dc-stop[aria-pressed='true'] {
+  background: hsl(var(--primary) / 0.07);
+}
+.dc-itinerary small.dc-stop-distance {
+  flex: 0 1 auto;
+  max-width: 40%;
+  text-align: end;
+  padding-top: 0.14rem;
+  color: hsl(var(--primary));
+  font-size: 0.8125rem;
+  font-weight: 500;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  font-variant-numeric: tabular-nums;
+}
+.dc-stop-number {
+  position: relative;
+  z-index: 1;
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: var(--dc-stop-badge);
+  height: var(--dc-stop-badge);
+  margin-top: 1px;
+  padding: 0;
+  border-radius: 9999px;
+  border: 0;
+  background: hsl(var(--primary));
+  color: hsl(var(--primary-foreground));
+  font-size: 13px;
+  font-weight: 650;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+.dc-stop[aria-pressed='true'] .dc-stop-number {
+  outline: 3px solid hsl(var(--primary) / 0.25);
+}
+.dc-stops .dc-stop-layout {
+  display: flex;
+  flex: 1;
+  width: 100%;
+  min-width: 0;
+  align-items: flex-start;
+  gap: 0.85rem;
+  text-align: start;
+}
+/* 舞台展开态分段路线指引折叠面板。 */
+.dc-steps-box {
+  border: 0;
+  border-radius: 12px;
+  background: hsl(var(--muted) / 0.48);
+  padding: 0.55rem 0.8rem;
+}
+.dc-steps-summary {
+  cursor: pointer;
+  color: hsl(var(--foreground));
+  font-size: 0.78rem;
+  font-weight: 600;
+  line-height: 1.5;
+}
+.dc-steps-list {
+  display: grid;
+  gap: 0.4rem;
+  max-height: 15rem;
+  overflow-y: auto;
+  margin: 0.5rem 0 0;
+  padding: 0.45rem 0 0;
+  border-top: 1px solid hsl(var(--border) / 0.5);
+  list-style: none;
+  font-size: 0.77rem;
+  line-height: 1.55;
+  color: hsl(var(--muted-foreground));
+}
+.dc-steps-list li {
+  display: flex;
+  align-items: baseline;
+  gap: 0.5rem;
+}
+.dc-step-idx {
+  flex: none;
+  min-width: 1.15rem;
+  color: hsl(var(--foreground) / 0.72);
+  font-size: 0.72rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+/* 宽容器舞台态：严格 50/50 左右分栏，地图与右侧面板高度跟随浮空画板可用高度自适配，常规不触发外层滚动。 */
+@container (min-width: 34rem) {
+  .dc-itinerary[data-has-map] {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    align-items: stretch;
+    gap: 1.35rem;
+  }
+  .dc-itinerary[data-has-map] .dc-map-frame {
+    height: 100%;
+  }
+  .dc-itinerary[data-has-map] .dc-map-frame .dc-route-map {
+    height: clamp(14rem, 42svh, 24rem);
+  }
+  .dc-itinerary[data-has-map] .dc-itinerary-panel {
+    max-height: clamp(14rem, 42svh, 24rem);
+  }
+  @supports (height: 100cqh) {
+    .dc-floating-card .dc-itinerary[data-has-map] .dc-map-frame .dc-route-map {
+      height: clamp(10rem, calc(100cqh - 6.5rem), 30rem);
+    }
+    .dc-floating-card .dc-itinerary[data-has-map] .dc-itinerary-panel {
+      max-height: clamp(10rem, calc(100cqh - 6.5rem), 30rem);
+    }
+  }
+  .dc-itinerary[data-has-map] .dc-itinerary-details {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    padding: 2px 6px 8px;
+    scrollbar-width: thin;
+  }
+  .dc-itinerary[data-has-map] .dc-stops {
+    --dc-stop-pad-x: 0.45rem;
+  }
+}
+.dc-itinerary:not([data-has-map]) .dc-panel-header {
+  align-items: center;
+}
+.dc-itinerary .dc-panel-title,
+.dc-itinerary .dc-stop-copy {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.dc-route-map {
+  position: relative;
+}
+.dc-route-map > svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+  cursor: grab;
+}
+.dc-route-map > svg:active {
+  cursor: grabbing;
+}
+.dc-route-map button.dc-pin {
+  position: absolute;
+  transform: translate(-50%, -100%);
+  padding: 0;
+  background: transparent;
+}
+.dc-route-map .dc-pin.is-selected {
+  z-index: 1;
+}
+.dc-itinerary-details {
+  grid-template-columns: minmax(0, 1fr);
+}
+.dc-steps-summary {
+  cursor: pointer;
+}
