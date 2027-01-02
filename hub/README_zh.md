@@ -68,11 +68,11 @@ MiniCPM-o 5.5 是全球首个**原生全双工全模态智能体模型**。模�
 
 ### 用 AI 新增场景
 
-仓库自带 [create-scene](.agents/skills/create-scene/SKILL.md) skill，可在 Claude Code 或 Codex 中使用。在仓库目录打开后，直接说出想法即可，例如：
+`hub/` 最有意思的地方之一，是它把“怎么做一个场景”也交给了 AI。仓库自带 [create-scene](.agents/skills/create-scene/SKILL.md) skill（同时提供 [Claude Code 入口](.claude/skills/create-scene/SKILL.md)），可在 Claude Code 或 Codex 中使用。在仓库目录打开后，不需要先理解实时协议或前端结构，直接说出想法即可，例如：
 
 > 帮我新增一个场景：AI 每次说一条线索，我来猜是什么动物，猜对了加一分。
 
-AI 会完成场景页面、提示词、中英文介绍和测试。新场景放在 `src/scenes/<id>/`，会自动出现在首页。
+AI 会先复述一句话：用户做什么、AI 如何回应、屏幕上会出现什么。然后它会从最接近的内置场景出发，完成新场景的页面、提示词、工具、中英文介绍、图标占位和测试。新场景放在 `src/scenes/<id>/`，会自动出现在首页，不需要修改场景列表。缺少图标或插画时，使用占位内容即可；涉及授权录音或真实模型调用时，skill 也会先说明。
 
 ## 快速开始
 
@@ -85,6 +85,10 @@ AI 会完成场景页面、提示词、中英文介绍和测试。新场景放�
 ### 获取 API Key
 
 前往 [ModelBest 开放平台](https://platform.modelbest.cn/) 获取 API Key。默认 API 地址为 `wss://api.modelbest.cn/v1/realtime`，模型为 `MiniCPM-o-5.5`。
+
+### 本地部署模型
+
+除通过 MiniCPM-o 5.5 API 接入外，也可在 Apple Silicon Mac 上本地部署完整推理链路，详见[本地部署指南](https://github.com/tc-mb/llama.cpp-omni/blob/master/docs/SKILL_cn.md)。桥接脚本 `gateway.py` 和 `worker.py` 位于仓库一级目录 [`../cpp/`](../cpp/README.md)。部署完成后，可按[自建模型服务](#自建模型服务)配置 `.env`。
 
 ### 运行
 

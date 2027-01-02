@@ -68,11 +68,11 @@ Try it now on the [Official Platform](https://platform.modelbest.ai/playground/d
 
 ### Create a Scene with AI
 
-This repository includes a [create-scene](.agents/skills/create-scene/SKILL.md) skill for Claude Code and Codex. Open either tool in the repository and describe your idea, for example:
+One of the most interesting parts of `hub/` is that it also teaches an AI coding agent how to build the next scene. The repository includes a [create-scene](.agents/skills/create-scene/SKILL.md) skill for Claude Code and Codex, with a [Claude Code entry point](.claude/skills/create-scene/SKILL.md). Open either tool in the repository and describe your idea in plain language, for example:
 
 > Add a new scene where the AI gives one clue at a time, I guess the animal, and each correct guess scores a point.
 
-The AI builds the page, prompts, bilingual introduction, and tests. New scenes live in `src/scenes/<id>/` and appear on the home page automatically.
+The agent first restates the experience in one sentence: what the user does, how the AI responds, and what appears on screen. It then starts from the closest built-in scene and builds the new page, prompts, tools, bilingual introduction, icon fallback, and tests. New scenes live in `src/scenes/<id>/` and appear on the home page automatically, with no scene list to edit. Missing icons or illustrations can stay as placeholders; if a scene needs licensed recordings or a real paid call, the skill says so first.
 
 ## Quick Start
 
@@ -85,6 +85,10 @@ The AI builds the page, prompts, bilingual introduction, and tests. New scenes l
 ### Get an API Key
 
 Visit the [ModelBest Platform](https://platform.modelbest.ai/) to get an API key for the international endpoint, `wss://api.modelbest.ai/v1/realtime`. The model is `MiniCPM-o-5.5`.
+
+### Local Model Deployment
+
+In addition to API access, the full inference stack can be deployed locally on Apple Silicon Macs; see the [local deployment guide](https://github.com/tc-mb/llama.cpp-omni/blob/master/docs/SKILL.md). The bridge scripts `gateway.py` and `worker.py` are in [`../cpp/`](../cpp/README.md). After deployment, configure `.env` as described in [Self-hosted Model Service](#self-hosted-model-service).
 
 ### Run
 
