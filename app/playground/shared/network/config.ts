@@ -1,4 +1,0 @@
-import { DEFAULT_SPEED_PROBE_URL } from './probe';
-
-export const CONFIGURED_SPEED_PROBE_URL =
-  import.meta.env.VITE_PLAYGROUND_SPEED_PROBE_URL || DEFAULT_SPEED_PROBE_URL;

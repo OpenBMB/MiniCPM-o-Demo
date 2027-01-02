@@ -1,0 +1,74 @@
+.orb-slot {
+  position: relative;
+  width: min(15.5rem, 65cqw, 42svh, 72cqh);
+  aspect-ratio: 1;
+  flex: none;
+}
+.ribbon,
+.ribbon > * {
+  display: block;
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  user-select: none;
+}
+.ribbon canvas:not([data-renderer='webgl2']) {
+  visibility: hidden;
+}
+.ribbon button,
+.ribbon button:hover:not(:disabled) {
+  background: transparent;
+  border-radius: 50%;
+}
+.voice-stage {
+  align-items: center;
+  display: flex;
+  flex-direction: column;
+  margin: auto;
+  text-align: center;
+  width: 100%;
+}
+.voice-stage p {
+  color: #606981;
+  font-size: 14px;
+  margin-top: 12px;
+}
+.voice-stage .turn-cue {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 5px 14px;
+  min-height: 28px;
+  font-size: 12px;
+  border-radius: 20px;
+  background: #f6f7fa;
+}
+.turn-cue:is([data-turn='thinking'], [data-turn='tooling']) {
+  background: #efefff;
+  color: #5355bc;
+}
+footer .orb-slot {
+  width: clamp(64px, 11svh, 110px);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .ribbon {
+    transition: transform 0.18s ease;
+  }
+  .ribbon:has(button):hover {
+    transform: scale(1.025);
+  }
+  .ribbon:has(button):active {
+    transform: scale(0.96);
+  }
+  .orb-slot {
+    animation: orb-arrive 0.26s ease-out;
+  }
+  @keyframes orb-arrive {
+    from {
+      transform: scale(0.88);
+      opacity: 0.5;
+    }
+  }
+}

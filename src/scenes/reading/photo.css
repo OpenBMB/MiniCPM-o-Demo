@@ -1,0 +1,71 @@
+.activity .photo-picker {
+  width: min(100%, 36rem);
+  padding: 0.25rem;
+  border-radius: 1rem;
+}
+.activity .photo-picker[data-drag='true'] {
+  outline: 2px dashed hsl(var(--primary));
+}
+.activity-photos {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.7rem;
+}
+.activity .activity-photos button {
+  height: auto;
+  min-width: 0;
+  padding: 0;
+  white-space: normal;
+  flex-direction: column;
+  border: 1px solid var(--playground-card-border);
+  border-radius: var(--playground-card-radius);
+  overflow: hidden;
+  padding-bottom: 0.6rem;
+  background: var(--playground-card-surface);
+}
+.activity-photos button[aria-pressed='true'] {
+  outline: 2px solid hsl(var(--primary));
+}
+@media (hover: hover) and (pointer: fine) {
+  .activity-photos button:hover {
+    border-color: hsl(var(--primary));
+  }
+}
+.activity-photos img {
+  width: 100%;
+  height: clamp(3rem, 14cqh, 6.5rem);
+  object-fit: cover;
+}
+.photo-preview {
+  margin: auto;
+  max-height: 22cqh;
+  border-radius: 1rem;
+}
+.photo-actions {
+  margin-top: 0.75rem;
+  flex-wrap: wrap;
+}
+.photo-actions button {
+  color: hsl(var(--primary));
+  padding: 0.5rem 1rem;
+  background: hsl(var(--primary) / 0.06);
+}
+.photo-actions button span {
+  color: hsl(var(--muted-foreground));
+}
+.activity[data-id='reading'] .activity-workspace {
+  width: 100%;
+}
+.activity .room-image {
+  position: relative;
+  width: min(94cqw, calc(96cqh * var(--ratio)));
+  aspect-ratio: var(--ratio);
+  margin: auto;
+  overflow: hidden;
+  border-radius: var(--playground-card-radius);
+}
+.room-image canvas {
+  display: block;
+  width: 100%;
+  height: auto;
+}
