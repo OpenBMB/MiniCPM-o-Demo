@@ -1,10 +1,10 @@
 <div align="center">
 
-<a href="#overview"><img src="./docs/assets/minicpm-o-5_5_en.png" alt="MiniCPM-o 5.5 · Native full-duplex omnimodal agent model" width="100%"></a>
+<a href="#overview"><img src="./hub/docs/assets/minicpm-o-5_5_en.png" alt="MiniCPM-o 5.5 · Native full-duplex omnimodal agent model" width="100%"></a>
 
 **MiniCPM-o 5.5 · See, listen, and speak while thinking and acting.**
 
-**MiniCPM-o 5.5 Demos** — a runnable, customizable, and extensible full-duplex omni-modal agent example.
+**MiniCPM-o 5.5 Demos** — runnable, customizable, and extensible full-duplex omni-modal agent examples.
 
 [![Model](https://img.shields.io/badge/Model-MiniCPM--o%205.5-4f46e5?style=flat-square)](https://huggingface.co/openbmb/MiniCPM-o-5_5)
 [![MiniCPM-o 5.5 API](https://img.shields.io/badge/MiniCPM--o%205.5%20API-Docs-0ea5e9?style=flat-square)](https://platform.modelbest.ai/console/docs/api/o5_5)
@@ -16,15 +16,13 @@
 
 </div>
 
-[Overview](#overview) · [Core Capabilities](#core-capabilities) · [Application Contents](#application-contents) · [Quick Start](#quick-start) · [Configuration & Limitations](#configuration--limitations)
+[Overview](#overview) · [Core Capabilities](#core-capabilities) · [Application Contents](#application-contents) · [Quick Start](#quick-start) · [Configuration & Limitations](#configuration--limitations) · [FAQ](#faq) · [More Applications](#more-applications)
 
 ## Overview
 
-MiniCPM-o 5.5 is the world's first **native full-duplex omnimodal agent model**. It can call tools autonomously during continuous speech and video interaction, **listening, watching and speaking while thinking and acting**.
+MiniCPM-o 5.5 is the world's first **native full-duplex omnimodal agent model**. It can call tools autonomously during continuous speech and video interaction, **listening, watching, and speaking while thinking and acting**.
 
 Full-duplex means more than "finish speaking, then answer." In a continuous audio-visual stream, the model can listen, watch, and speak at the same time: it keeps accepting new instructions while speaking, continues the conversation while tools are running, and responds at any time to interruptions, follow-up questions, and corrections.
-
-This repository provides runnable full-duplex omni-modal agent examples built on the MiniCPM-o 5.5 API, serving as a starting point for custom agents.
 
 Try it now on the [Official Platform](https://platform.modelbest.ai/playground/duplex).
 
@@ -36,118 +34,85 @@ Try it now on the [Official Platform](https://platform.modelbest.ai/playground/d
 
 ## Application Contents
 
-<table>
-  <tr>
-    <td width="50%" valign="top"><b>Main Application</b><br/>
-      <img src="docs/assets/app-main-en.png" width="100%" alt="MiniCPM-o 5.5 main application: full-duplex conversation, visual input, and tool calling" />
-    </td>
-    <td width="50%" valign="top"><b>Playground</b><br/>
-      <img src="docs/assets/playground-en.png" width="100%" alt="MiniCPM-o 5.5 Playground: independently runnable interactive scenes" />
-    </td>
-  </tr>
-</table>
+### Five Scenes
 
-### Main Application
+| Scene | What it does | Try saying |
+| --- | --- | --- |
+| **Daily Assistant** | Chat by voice, check weather and routes, or search the web. You can also turn on the camera, share your screen, or choose a local audio/video file. Results appear as speech and cards. | "How do I get from Beijing South Station to Tiananmen Square?" |
+| **Eagle-Eye Judge** | Show several choices through the camera or a shared screen. The judge highlights the answer first, then explains why. | "Which one is the cheapest?" |
+| **Fruit Hero** | Race the AI to slice fruit in a 60-second round, and change its target just by speaking. | "Only slice bananas," then "Slice anything" |
+| **Photo Coach** | Pick a sample or upload a photo, then follow the arrow to learn words and practice pronunciation. English calls teach Mandarin, and Chinese calls teach English; the app shows these as Chinese Coach and English Coach. | "How do I say sofa in Chinese?" |
+| **Storybook Partner** | You draw, the AI tells the story, and the plot can change as you go. When you finish, each page is narrated and the book can be downloaded as offline HTML. | Draw a house, then say who lives there |
 
-The main application is a ready-to-use full-duplex session interface for experiencing the model directly or as a foundation for your own application.
+### Shared Features
 
-- **Session modes**: Switch between voice full-duplex, audio-video full-duplex, and interactive-card experiences based on the tool and visual toggles.
-- **Continuous interaction**: Supports interruptions, follow-up questions, and corrections at any time, as well as muting the microphone, starting a new conversation, or ending the current session.
-- **Tools and cards**: Supports built-in and custom function tools, with results rendered as speech, UI cards, annotations, or application state.
-- **Input and language switching**: Switch between camera and screen sharing or change the interface language; changing tools, toggling video, or switching languages starts a new session.
-- **Connection settings**: Enter the API key and API address in the page, and enable or disable FC (function call) mode according to device capabilities.
+- **Continuous interaction**: Supports interruptions, follow-up questions, and corrections at any time, as well as muting the microphone (press M) or ending the call.
+- **Language switching**: Interface language and call language are independent, and both default to English. Choose the call language before starting a call.
+- **Video switching**: Daily Assistant can switch between camera and screen sharing during a video call. Choose Standard or HD before the call.
+- **Chat and Unit views**: See replies and tool calls in **Chat**, or inspect inputs, speech, thoughts, and tool calls one by one in **Unit**.
+- **Settings**: Choose audio devices and toggle captions. **Developer options** adds playback buffering, resolution and slicing for Daily Assistant and Eagle-Eye Judge, and prompt editing for Daily Assistant.
 
-### Playground
+### Create a Scene with AI
 
-The Playground is a set of self-contained interactive scenes and a reference for building new ones. Each scene defines its input sources, task prompt, tools, and local UI, while reusing the shared full-duplex session and protocol layers.
+One of the most interesting parts of `hub/` is that it also teaches an AI coding agent how to build the next scene. The repository includes a [create-scene](hub/.agents/skills/create-scene/SKILL.md) skill for Claude Code and Codex, with a [Claude Code entry point](hub/.claude/skills/create-scene/SKILL.md). Open `hub/` in either tool and describe your idea in plain language, for example:
 
-- **Independent scenes**: Each scene organizes multimodal input, voice interaction, and local state around its own task.
-- **Shared foundation**: Real-time session and protocol logic are shared, so scenes only need to focus on task behavior, input policy, and result presentation.
-- **Extensible by design**: Scenes can be enabled, disabled, or added in code, and you can use an existing scene as a template for new ones.
-
-### Customization
-
-| Layer | What you can customize |
-| --- | --- |
-| Model access | Model service endpoint, authentication, FC toggle, and same-origin proxy; reuse the existing real-time session protocol. |
-| Input and context | Microphone, camera, screen, canvas, and local files; system prompts, context policies, and audio/video parameters. |
-| Scenes and state | Task goals, input sources, event hooks, and scene state; enable, disable, or add scenes as needed. |
-| Tools and actions | Custom function tools and executors, with results rendered as speech, annotations, cards, or application state. |
-| UI and presentation | Reuse the session controller and protocol while replacing or extending React views, cards, annotations, and result rendering. |
-| Deployment | Local/LAN startup, reverse proxy, subpath deployment, environment variables, and runtime presets. |
+> Add a new scene where the AI gives one clue at a time, I guess the animal, and each correct guess scores a point.
 
 ## Quick Start
 
 ### Requirements
 
 - Node.js >= 22.12
-- Python 3 and pip (scene-service dependencies are installed automatically into `app/.venv`; PyTorch is not required)
-- A modern browser with microphone and camera support
+- A modern desktop browser with microphone and camera support, preferably Chrome, with a window of at least 1024 × 720
 - A valid MiniCPM-o 5.5 API key
 
 ### Get an API Key
 
-Visit the [ModelBest Platform](https://platform.modelbest.ai/) to get an API key. The default API endpoint is `https://api.modelbest.ai`, and the model is fixed to `MiniCPM-o-5.5`.
+Visit the [ModelBest Platform](https://platform.modelbest.ai/) to get an API key. The realtime endpoint is `wss://api.modelbest.ai/v1/realtime`, and the model is `MiniCPM-o-5.5`.
 
 ### Local Model Deployment
 
-In addition to API access, the full inference stack can be deployed locally on Apple Silicon Macs; see the [local deployment guide](https://github.com/tc-mb/llama.cpp-omni/blob/master/docs/SKILL.md). The bridge scripts `gateway.py` and `worker.py` are provided under `cpp/`; see [cpp/README.md](cpp/README.md).
+In addition to API access, the full inference stack can be deployed locally on Apple Silicon Macs; see the [local deployment guide](https://github.com/tc-mb/llama.cpp-omni/blob/master/docs/SKILL.md). The bridge scripts `gateway.py` and `worker.py` are in [`cpp/`](cpp/README.md). After deployment, configure `hub/.env` as described in [Self-hosted Model Service](#self-hosted-model-service).
 
-### Run the Main Application
+If the machine cannot comfortably support tool mode (FC), we recommend the previous demo and starting it with FC disabled:
 
 ```sh
-cd app/playground
+cd archive/app/playground
 npm ci
 cd ..
-./start.sh local
-```
-
-Open <http://127.0.0.1:9529> and enter your API key in Connection Settings to start a session.
-
-For LAN access, use `./start.sh lan`. The service automatically enables HTTPS so browsers can grant microphone and camera permissions.
-
-### Run the Playground
-
-```sh
-cd playground
-npm ci
-VITE_PLAYGROUND_DEFAULT_API="https://api.modelbest.ai" npm run dev
-```
-
-Open <http://127.0.0.1:18805>, click API Key in the top-right corner, and enter your key to start.
-
-## Configuration & Limitations
-
-### Tools
-
-Some built-in tools require third-party service keys. Without these keys, the application still starts, and basic dialogue and scenes that do not depend on them work normally; tools without a configured key are not exposed to the model.
-
-Select a preferred search provider with `--search-provider`. If the preferred provider has no key, the application automatically falls back to the other configured search provider; if neither is configured, the search tool is disabled.
-
-```sh
-./start.sh local --search-provider serp
-./start.sh local --search-provider tavily
-```
-
-The corresponding search keys are `SERP_API_KEY`, `SERP_HK_API_KEY`, or `TAVILY_API_KEY`. Additional tools can be configured by pointing `AGENT_TOOLS_CONFIG` to a JSON file outside the repository; tool keys are used only on the server and are never sent to the browser.
-
-### Device Compatibility
-
-On devices or deployment environments that do not support tool calling, FC mode can be disabled at startup:
-
-```sh
 ./start.sh local --disable-fc
 ```
 
-The page then hides the tool toggle and tool-dependent entry points, retaining basic dialogue and features that do not require tools.
+### Run
+
+Run the demo from `hub/`:
+
+```sh
+cd hub
+npm ci
+cp -n .env.example .env
+```
+
+Open `.env` and set the endpoint and your key. The template defaults to the China endpoint, so replace both values together:
+
+```sh
+REALTIME_URL=wss://api.modelbest.ai/v1/realtime
+API_KEY=<your API key>
+```
+
+Then start the application:
+
+```sh
+npm start
+```
+
+Open <http://127.0.0.1:18805> and choose a scene to start. You can preview the interface without an API key. Restart the server after editing `.env`.
+
+## Configuration & Limitations
 
 ### Self-hosted Model Service
 
-To use a self-hosted or privately deployed model service, change the API address in Connection Settings or specify it at startup:
-
-```sh
-./start.sh local "wss://<host>/v1/realtime"
-```
+To use a self-hosted or privately deployed model service, set `REALTIME_URL` to its address and change `REALTIME_MODEL` if needed. The service must support the same real-time protocol and Bearer authentication. Remote addresses must use `wss://`; local addresses can also use `ws://`.
 
 ## FAQ
 
@@ -156,25 +121,43 @@ To use a self-hosted or privately deployed model service, change the API address
 
 <br/>
 
-Yes. The application starts normally, and basic dialogue and scenes that do not depend on third-party services are available immediately; tools without configured keys are disabled and no configuration warning is shown.
+Yes. The other four scenes are unaffected, and Daily Assistant can still chat; weather, maps, or search stay disabled until configured.
 
 </details>
 
 <details>
-<summary><b>What should I do if my device does not support FC mode?</b></summary>
+<summary><b>What if the machine cannot support tool mode?</b></summary>
 
 <br/>
 
-Start with `./start.sh local --disable-fc`. The page hides the tool toggle and tool-dependent entry points; other features are unaffected.
+Use the previous demo with FC disabled: `./start.sh local --disable-fc`. See [Local Model Deployment](#local-model-deployment) for the full command.
 
 </details>
 
 <details>
-<summary><b>How do I access the app from another device on the LAN?</b></summary>
+<summary><b>I configured a search service. Why can't Daily Assistant search the web?</b></summary>
 
 <br/>
 
-Start with `./start.sh lan`; the service automatically enables HTTPS. Open the HTTPS address printed in the terminal from another device on the same LAN.
+Check the call language: Chinese calls use IQS and English calls use Tavily, regardless of the interface language. Also make sure both the URL and key are set, and restart the server after editing `.env`.
+
+</details>
+
+<details>
+<summary><b>What should I do if I see a 403 error or the connection drops?</b></summary>
+
+<br/>
+
+Make sure `REALTIME_URL` and `API_KEY` come from the same site and the key has real-time access to MiniCPM-o 5.5.
+
+</details>
+
+<details>
+<summary><b>What if the port is already in use?</b></summary>
+
+<br/>
+
+Use `PORT=18806 npm start` to change the port.
 
 </details>
 

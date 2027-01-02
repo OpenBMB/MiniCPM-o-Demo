@@ -1,0 +1,161 @@
+<div align="center">
+
+<a href="#项目简介"><img src="./docs/assets/minicpm-o-5_5_zh.png" alt="MiniCPM-o 5.5 · 原生全双工全模态智能体模型" width="100%"></a>
+
+**MiniCPM-o 5.5 · 边看边听边说，边思考边行动。**
+
+**MiniCPM-o 5.5 Demos** — 可运行、可裁剪、可扩展的全双工全模态 Agent 示例。
+
+[![Model](https://img.shields.io/badge/Model-MiniCPM--o%205.5-4f46e5?style=flat-square)](https://huggingface.co/openbmb/MiniCPM-o-5_5)
+[![MiniCPM-o 5.5 API](https://img.shields.io/badge/MiniCPM--o%205.5%20API-Docs-0ea5e9?style=flat-square)](https://platform.modelbest.cn/console/docs/api/o5_5)
+[![Full-duplex](https://img.shields.io/badge/Full--duplex-Omni--modal-22c55e?style=flat-square)](#核心能力)
+
+<p>
+  <sub><a href="https://platform.modelbest.cn/playground/duplex">官方体验平台</a> &nbsp;|&nbsp; 中文 · <a href="./README.md">English</a></sub>
+</p>
+
+</div>
+
+[项目简介](#项目简介) · [核心能力](#核心能力) · [应用内容](#应用内容) · [快速开始](#快速开始) · [配置与限制](#配置与限制) · [常见问题](#常见问题)
+
+## 项目简介
+
+MiniCPM-o 5.5 是全球首个**原生全双工全模态智能体模型**。模型能够在连续的语音和视频交互中自主调用工具，做到**边听边看边说，边思考边行动**。
+
+全双工不只是“说完再回答”。在连续的音视频流中，模型可以边听边看边说：说话时继续接收新指令，工具执行期间继续对话，并随时响应打断、追问和改口。
+
+本仓库提供五个可直接运行的全双工全模态 Agent 示例，通过 MiniCPM-o 5.5 API 接入模型，可作为构建自定义 Agent 的起点。
+
+欢迎前往[官方体验平台](https://platform.modelbest.cn/playground/duplex)立即体验。
+
+## 核心能力
+
+- **全双工原生工具调用。** 模型可在连续对话中自主调用工具，无需中断会话；结果可通过语音、界面卡片或标注同步呈现。
+- **连续音视频交互。** 同时接收实时音频与摄像头或屏幕画面，边听边看边说，支持随时打断、追问与改口。
+- **连续视觉理解。** 持续理解变化中的画面，支持目标定位、动态跟随与多轮视觉问答。
+
+## 应用内容
+
+### 五个场景
+
+| 场景 | 可以做什么 | 试一试 |
+| --- | --- | --- |
+| **日常助手** | 语音聊天、查天气和路线、联网搜索，也可以打开摄像头、共享屏幕或选择本地音视频文件。结果以语音和卡片呈现。 | 「从北京南站到天安门广场怎么走？」 |
+| **眼力裁判** | 把几个选项放进摄像头或共享屏幕的画面，裁判先用光斑标出答案，再解释理由。 | 「哪个最便宜？」 |
+| **水果侠客** | 和 AI 抢切水果，一局 60 秒，开口就能改变对手的目标。 | 「只切香蕉」，再说「自由切」 |
+| **看图陪练** | 选示例图或上传照片，跟着箭头学单词、练发音。中文通话学英语，英文通话学中文，界面分别显示为「英语陪练」和「中文陪练」。 | 「图里的沙发用英语怎么说？」 |
+| **绘本搭档** | 你来画，AI 来讲，边画边改剧情。结束创作后逐页配音，可下载离线 HTML 绘本。 | 画一座房子，再说说谁住在里面 |
+
+### 通用功能
+
+- **连续交互**：支持随时打断、追问和改口，也可以静音麦克风（快捷键 M）或结束当前通话。
+- **语言切换**：界面语言和通话语言相互独立，默认都是英文。通话语言需在通话前选择。
+- **画面切换**：日常助手可在视频通话中切换摄像头与共享屏幕，并在通话前选择普通或高清。
+- **对话与 Unit**：在「对话」中查看回复和工具调用，在「Unit」中逐条查看输入、语音、思考和工具调用。
+- **设置**：可选择音频设备、开关字幕。打开「开发者选项」后，可调整播放缓冲；日常助手和眼力裁判还可调整分辨率与切片，日常助手可编辑提示词。
+
+### 用 AI 新增场景
+
+`hub/` 最有意思的地方之一，是它把“怎么做一个场景”也交给了 AI。仓库自带 [create-scene](.agents/skills/create-scene/SKILL.md) skill（同时提供 [Claude Code 入口](.claude/skills/create-scene/SKILL.md)），可在 Claude Code 或 Codex 中使用。在仓库目录打开后，不需要先理解实时协议或前端结构，直接说出想法即可，例如：
+
+> 帮我新增一个场景：AI 每次说一条线索，我来猜是什么动物，猜对了加一分。
+
+## 快速开始
+
+### 环境要求
+
+- Node.js >= 22.12
+- 支持麦克风与摄像头的现代桌面浏览器，推荐 Chrome，窗口不小于 1024 × 720
+- 一个可用的 MiniCPM-o 5.5 API Key
+
+### 获取 API Key
+
+前往 [ModelBest 开放平台](https://platform.modelbest.cn/) 获取 API Key。默认 API 地址为 `wss://api.modelbest.cn/v1/realtime`，模型为 `MiniCPM-o-5.5`。
+
+### 本地部署模型
+
+除通过 MiniCPM-o 5.5 API 接入外，也可在 Apple Silicon Mac 上本地部署完整推理链路，详见[本地部署指南](https://github.com/tc-mb/llama.cpp-omni/blob/master/docs/SKILL_cn.md)。桥接脚本 `gateway.py` 和 `worker.py` 位于仓库一级目录 [`../cpp/`](../cpp/README.md)。部署完成后，可按[自建模型服务](#自建模型服务)配置 `.env`。
+
+如果机器性能不足以支撑工具模式（FC），推荐使用旧版 Demo，并以关闭 FC 的方式启动：
+
+```sh
+cd ../archive/app/playground
+npm ci
+cd ..
+./start.sh local --disable-fc
+```
+
+### 运行
+
+```sh
+npm ci
+cp -n .env.example .env
+```
+
+打开 `.env`，在 `API_KEY` 中填入密钥，然后启动：
+
+```sh
+npm start
+```
+
+打开 <http://127.0.0.1:18805>，选择场景即可开始体验。不填 API Key 也可以预览界面。修改 `.env` 后需要重启服务。
+
+## 配置与限制
+
+### 自建模型服务
+
+如需接入自建或私有部署的模型服务，将 `REALTIME_URL` 改为对应地址，并按需修改 `REALTIME_MODEL`。服务需要兼容相同的实时协议和 Bearer 鉴权。远端地址须使用 `wss://`，本机地址也可使用 `ws://`。
+
+## 开发
+
+| 命令 | 用途 |
+| --- | --- |
+| `npm run dev` | 开发模式，改动后自动重新构建，刷新页面即可查看 |
+| `npm run build` | 类型检查和生产构建 |
+| `npm test` | 单元测试 |
+| `npm run test:relay` | 转发测试，需要 OpenSSL |
+| `npm run test:ui` | 页面测试，需要 Chrome，并先在另一个终端运行应用 |
+
+测试不需要真实密钥。
+
+## 常见问题
+
+<details>
+<summary><b>没有配置第三方工具密钥，能正常启动吗？</b></summary>
+
+<br/>
+
+可以。其余四个场景不受影响，日常助手也能正常聊天；未配置的天气、地图或搜索不会启用。
+
+</details>
+
+<details>
+<summary><b>配置了搜索服务，为什么日常助手还是不能联网搜索？</b></summary>
+
+<br/>
+
+请检查通话语言：中文通话使用 IQS，英文通话使用 Tavily，与界面语言无关。同时确认 URL 和 Key 都已填写，并在修改 `.env` 后重启服务。
+
+</details>
+
+<details>
+<summary><b>连接时提示 403 或连接中断怎么办？</b></summary>
+
+<br/>
+
+请确认 `REALTIME_URL` 与 `API_KEY` 来自同一个站点，且 Key 有 MiniCPM-o 5.5 的实时权限。
+
+</details>
+
+<details>
+<summary><b>端口被占用怎么办？</b></summary>
+
+<br/>
+
+使用 `PORT=18806 npm start` 更换端口。
+
+</details>
+
+## 更多应用
+
+- [CPM-o Desktop](https://github.com/OpenBMB/CPM-o-Desktop)：面向 MiniCPM-o 5.5 及其他全模态模型的开源全双工全模态 Agent 桌面应用。

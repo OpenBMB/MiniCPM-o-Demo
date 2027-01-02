@@ -1,0 +1,13 @@
+node_modules/
+dist/
+.vite/
+.venv*/
+__pycache__/
+*.pyc
+*.log
+.env
+.env.*
+!.env.example
+.DS_Store
+worktree-readme.md
+CLEANUP_CHECKLIST.local.md

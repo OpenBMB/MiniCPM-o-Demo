@@ -19,10 +19,10 @@ python cpp/worker.py \
   --gateway-url http://127.0.0.1:8067
 ```
 
-Start the Playground against the gateway:
+Start the archived Playground against the gateway from the repository root:
 
 ```bash
-cd app
+cd archive/app
 ./start.sh local 9529 ws://127.0.0.1:8066/v1/realtime --disable-fc
 ```
 
