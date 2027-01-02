@@ -1,0 +1,59 @@
+.scene-guide {
+  display: grid;
+  justify-items: center;
+  width: min(100%, 52rem);
+  gap: clamp(1.25rem, 7cqh, 3rem);
+}
+.scene-guide h2 {
+  font-weight: 600;
+  font-size: clamp(1.125rem, 4cqw, 1.875rem);
+  text-wrap: balance;
+}
+.scene-guide ol {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: clamp(1.25rem, 4cqw, 3rem);
+}
+.scene-guide ol svg {
+  width: clamp(6rem, 26cqh, 10rem);
+  margin: 0 auto clamp(1rem, 4cqh, 1.6rem);
+}
+.scene-guide ol h3 {
+  font-size: 1.125rem;
+  font-weight: 600;
+  margin-bottom: 0.5rem;
+}
+.scene-guide li p {
+  padding: 0;
+  font-size: 0.9rem;
+  color: hsl(var(--muted-foreground));
+  text-wrap: balance;
+  line-height: 1.75;
+}
+
+.activity[data-id='reading'] .activity-intro,
+.scene-guide[data-scene='reading'] {
+  gap: clamp(1rem, 15cqh - 3.5rem, 3rem);
+}
+.scene-guide[data-scene='reading'] svg {
+  width: min(100%, 18cqh, 8rem);
+  margin-bottom: 0.5rem;
+}
+
+/* 保留图片隐私提示和音视频计费说明，紧凑视口优先让两条提示与示例图同屏。 */
+.activity[data-id='reading'] .activity-intro small {
+  display: block;
+  font-size: 0.75rem;
+  line-height: 1.5;
+  margin-inline: auto;
+}
+@container (height < 40rem) {
+  .activity[data-id='reading'] .activity-intro,
+  .scene-guide[data-scene='reading'] {
+    gap: 0.5rem;
+    padding-block: 0.25rem;
+  }
+  .scene-guide[data-scene='reading'] svg {
+    width: min(100%, 14cqh, 5rem);
+  }
+}

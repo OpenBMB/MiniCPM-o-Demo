@@ -1,0 +1,96 @@
+.stage-pages,
+.stage-card {
+  display: contents;
+}
+.area[data-video-pages] {
+  overflow: clip;
+}
+[data-video-pages] .stage-pages {
+  --thumbnail: clamp(8rem, 22cqw, 13rem);
+  display: grid;
+  position: relative;
+  width: 100%;
+  min-height: 0;
+  grid-template-columns: minmax(0, 1fr) var(--thumbnail);
+  grid-template-rows: minmax(0, 1fr);
+  gap: 10px;
+}
+[data-video-pages] .activity-scroll {
+  grid-area: 1 / 1 / -1 / -1;
+}
+[data-video-pages] [data-results] .activity-scroll {
+  grid-area: 1 / 2;
+}
+[data-video-pages] [data-results] .screen {
+  margin: 14px auto auto;
+}
+[data-video-pages] [data-results] .camera-state {
+  display: none;
+}
+[data-video-pages] [data-results] .camera-preview {
+  top: 5px;
+  right: 5px;
+  gap: 4px;
+}
+[data-video-pages] [data-results] .camera-preview button {
+  padding: 6px;
+}
+[data-video-pages] .stage-card {
+  display: block;
+  position: relative;
+  grid-area: 1 / 1;
+  min-width: 0;
+  min-height: 0;
+}
+[data-video-pages] .stage-card[inert] {
+  transform: translateX(100cqw);
+}
+.outgoing-video {
+  position: absolute;
+  right: 100%;
+  height: 100%;
+  width: 100%;
+  object-fit: contain;
+  pointer-events: none;
+}
+.stage-pages:has(.mirrored) .outgoing-video {
+  transform: scaleX(-1);
+}
+button.expand-video {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: transparent;
+}
+button.expand-video:hover:not(:disabled) {
+  background: #ffffff12;
+}
+.video-tabs {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  background: #f4f5f8;
+  padding: 3px;
+  gap: 2px;
+  border-radius: 99px;
+}
+.top .utilities .video-tabs button {
+  border-radius: inherit;
+  font-weight: 500;
+}
+.top .utilities .video-tabs button[aria-pressed='true'] {
+  background: white;
+  box-shadow: 0 1px 3px #1e26421f;
+  color: var(--ink);
+}
+@container assistant (max-width: 54rem) {
+  .top:has(.video-tabs) :is(.utilities span, .end span, .call-language svg:first-child) {
+    display: none;
+  }
+  .top:has(.video-tabs) .utilities {
+    gap: 2px;
+  }
+  .top .utilities .video-tabs button {
+    padding: 7px 9px;
+    font-size: 12px;
+  }
+}
